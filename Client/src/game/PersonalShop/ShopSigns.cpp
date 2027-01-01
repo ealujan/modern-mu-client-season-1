@@ -17,11 +17,11 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Kernel/PersonalShopState.h"
+#include "Math/WrappedIntegers.h"
 
 #include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -54,26 +54,6 @@ constexpr std::int32_t BlinkShown = 3;
 constexpr std::size_t ChosenTarget = 2;
 // 0x451c90: command 2 of the commands window (+0x20 of [0x6e592c]), the shop.
 constexpr std::int32_t ShopCommand = 2;
-
-std::int32_t Wrapped(std::uint32_t value)
-{
-    return std::bit_cast<std::int32_t>(value);
-}
-
-std::uint32_t Bits(std::int32_t value)
-{
-    return std::bit_cast<std::uint32_t>(value);
-}
-
-std::int32_t Add(std::int32_t a, std::int32_t b)
-{
-    return Wrapped(Bits(a) + Bits(b));
-}
-
-std::int32_t Subtract(std::int32_t a, std::int32_t b)
-{
-    return Wrapped(Bits(a) - Bits(b));
-}
 
 std::int32_t Width(const Render::Text::ITextMeasure& measure, FontKind font, std::string_view text)
 {
@@ -118,7 +98,7 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
                          Ui::Point at, std::uint8_t pk, std::string_view header, int rows, Core::PixelSize screen)
 {
     ShopSignView view{.rows = {}, .chosen = sign.hovered != 0};
-    const std::int32_t box = Add(layout.width, BoxMargin);
+    const std::int32_t box = Math::WrappedAdd(layout.width, BoxMargin);
     // 0x452b28..0x452bb7: text 1104 in bold, of its width (+0x58).
     FillTheRow(context,
                Row{.at = at,
@@ -129,8 +109,8 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
                rows, screen, view);
     // 0x452bbc..0x452bfc: the name in bold, to its right, with what is left of the box.
     FillTheRow(context,
-               Row{.at = {.x = Add(at.x, layout.header), .y = at.y},
-                   .width = Subtract(box, layout.header),
+               Row{.at = {.x = Math::WrappedAdd(at.x, layout.header), .y = at.y},
+                   .width = Math::WrappedSubtract(box, layout.header),
                    .text = layout.name,
                    .font = FontKind::Bold,
                    .kind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind)},
@@ -138,14 +118,18 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
     // 0x452c01..0x452cbb: with the second line, both; otherwise, the first if there is one; in the normal font.
     if (!layout.lines.second.empty())
     {
-        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, rows)}, .width = box, .text = layout.lines.first},
+        FillTheRow(context,
+                   Row{.at = {.x = at.x, .y = Math::WrappedAdd(at.y, rows)}, .width = box, .text = layout.lines.first},
                    rows, screen, view);
-        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, 2 * rows)}, .width = box, .text = layout.lines.second},
-                   rows, screen, view);
+        FillTheRow(
+            context,
+            Row{.at = {.x = at.x, .y = Math::WrappedAdd(at.y, 2 * rows)}, .width = box, .text = layout.lines.second},
+            rows, screen, view);
     }
     else if (!layout.lines.first.empty())
     {
-        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, rows)}, .width = box, .text = layout.lines.first},
+        FillTheRow(context,
+                   Row{.at = {.x = at.x, .y = Math::WrappedAdd(at.y, rows)}, .width = box, .text = layout.lines.first},
                    rows, screen, view);
     }
     return view;
@@ -163,20 +147,20 @@ ShopSignLayout MeasureTheShopSign(const Kernel::ShopTitle& sign, std::string_vie
     layout.lines = {.first = Kernel::ShownName(lines.first, server), .second = Kernel::ShownName(lines.second, server)};
     layout.name = Kernel::ShownName(sign.name, server);
     // 0x4531b6..0x453245: the name in bold and the two lines in the normal font.
-    const std::int32_t name = Add(layout.header, Width(measure, FontKind::Bold, layout.name));
+    const std::int32_t name = Math::WrappedAdd(layout.header, Width(measure, FontKind::Bold, layout.name));
     const std::int32_t first = Width(measure, FontKind::Normal, layout.lines.first);
     const std::int32_t second = Width(measure, FontKind::Normal, layout.lines.second);
     if (!layout.lines.second.empty())
     {
         // 0x45324e..0x453287: the largest, in three rows.
         layout.width = std::max(name, std::max(first, second));
-        layout.height = Wrapped(Bits(3) * Bits(fontStep));
+        layout.height = Math::Wrapped(Math::Unsigned(3) * Math::Unsigned(fontStep));
     }
     else if (!layout.lines.first.empty())
     {
         // 0x453295..0x4532b8: in two.
         layout.width = std::max(name, first);
-        layout.height = Wrapped(Bits(2) * Bits(fontStep));
+        layout.height = Math::Wrapped(Math::Unsigned(2) * Math::Unsigned(fontStep));
     }
     else
     {
@@ -199,10 +183,11 @@ Core::Expected<Ui::Point, std::string> PlaceTheShopSign(const Kernel::GameProjec
     if (!projected.HasValue())
         return Core::Unexpected(projected.Error());
     // 0x45214b..0x45217f: x · W / 640 minus half the width (cdq, sub and sar, toward 0).
-    const std::int32_t x = Subtract(Render::SignedPixelsFromReferenceX(projected.Value().x, screen), width / 2);
+    const std::int32_t x =
+        Math::WrappedSubtract(Render::SignedPixelsFromReferenceX(projected.Value().x, screen), width / 2);
     // 0x452181..0x4521b8: y · H / 480 minus 36 · H / 480.
-    const std::int32_t y = Subtract(Render::SignedPixelsFromReferenceY(projected.Value().y, screen),
-                                    Render::SignedPixelsFromReferenceY(RaisedRows, screen));
+    const std::int32_t y = Math::WrappedSubtract(Render::SignedPixelsFromReferenceY(projected.Value().y, screen),
+                                                 Render::SignedPixelsFromReferenceY(RaisedRows, screen));
     return Ui::Point{.x = x, .y = y};
 }
 
@@ -217,15 +202,16 @@ void SpreadTheShopSigns(std::span<ShopSignBox> signs, Core::PixelSize screen)
                 continue;
             ShopSignBox& moved = signs[a];
             const ShopSignBox& other = signs[b];
-            const std::int32_t movedRight = Add(moved.x, moved.width);
-            const std::int32_t movedBottom = Add(moved.y, moved.height);
-            const std::int32_t otherRight = Add(other.x, other.width);
-            const std::int32_t otherBottom = Add(other.y, other.height);
+            const std::int32_t movedRight = Math::WrappedAdd(moved.x, moved.width);
+            const std::int32_t movedBottom = Math::WrappedAdd(moved.y, moved.height);
+            const std::int32_t otherRight = Math::WrappedAdd(other.x, other.width);
+            const std::int32_t otherBottom = Math::WrappedAdd(other.y, other.height);
             if (movedRight <= other.x || moved.x >= otherRight || movedBottom <= other.y || moved.y >= otherBottom)
                 continue;
             // 0x451eb7..0x451ed8: the other's middle with cdq, sub and sar; up, y − bottom + the other's top.
-            const std::int32_t middle = Add(otherBottom, other.y) / 2;
-            moved.y = movedBottom < middle ? Add(Subtract(moved.y, movedBottom), other.y) : otherBottom;
+            const std::int32_t middle = Math::WrappedAdd(otherBottom, other.y) / 2;
+            moved.y = movedBottom < middle ? Math::WrappedAdd(Math::WrappedSubtract(moved.y, movedBottom), other.y)
+                                           : otherBottom;
         }
     }
     // 0x451f1a..0x451fce: against the edges, with unsigned comparisons.
@@ -233,13 +219,13 @@ void SpreadTheShopSigns(std::span<ShopSignBox> signs, Core::PixelSize screen)
     {
         if (sign.x < 0)
             sign.x = 0;
-        const std::int32_t right = Subtract(screen.width, sign.width);
-        if (Bits(sign.x) >= Bits(right))
-            sign.x = Subtract(right, RightMargin);
+        const std::int32_t right = Math::WrappedSubtract(screen.width, sign.width);
+        if (Math::Unsigned(sign.x) >= Math::Unsigned(right))
+            sign.x = Math::WrappedSubtract(right, RightMargin);
         if (sign.y < 0)
             sign.y = 0;
-        const std::int32_t bottom = Subtract(screen.height, sign.height);
-        if (Bits(sign.y) >= Bits(bottom))
+        const std::int32_t bottom = Math::WrappedSubtract(screen.height, sign.height);
+        if (Math::Unsigned(sign.y) >= Math::Unsigned(bottom))
             sign.y = bottom;
     }
 }
@@ -249,13 +235,14 @@ Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Cor
     // 0x452eaa..0x452ed7.
     if (at.x < 0)
         at.x = 0;
-    if (Bits(Add(width, at.x)) > Bits(screen.width))
-        at.x = Subtract(screen.width, width);
+    if (Math::Unsigned(Math::WrappedAdd(width, at.x)) > Math::Unsigned(screen.width))
+        at.x = Math::WrappedSubtract(screen.width, width);
     // 0x452eda..0x452f12: the cap is the bar's line, and y stays on it.
     if (at.y < 0)
         at.y = 0;
-    const std::int32_t limit = Subtract(screen.height, Render::SignedPixelsFromReferenceY(BarRows, screen));
-    if (Bits(Add(rows, at.y)) > Bits(limit))
+    const std::int32_t limit =
+        Math::WrappedSubtract(screen.height, Render::SignedPixelsFromReferenceY(BarRows, screen));
+    if (Math::Unsigned(Math::WrappedAdd(rows, at.y)) > Math::Unsigned(limit))
         at.y = limit;
     return at;
 }

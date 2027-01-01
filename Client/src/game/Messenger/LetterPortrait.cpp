@@ -121,11 +121,6 @@ constexpr Tables::ModelSlot DarkHorseHelper = Assets::DarkHorseModel;
 constexpr Tables::ModelSlot FirstFenrirHelper = Assets::FirstFenrirModel;
 constexpr Tables::ModelSlot LastFenrirHelper = Assets::ThirdFenrirModel;
 
-Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
-{
-    return resources.world.Hero();
-}
-
 const Models::Skeleton* PlayerSkeleton(const Kernel::WorldEntryResources& resources)
 {
     return resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
@@ -531,7 +526,7 @@ Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
         cellY.reset();
     }
     // 0x496354..0x4963e0: the published hero's logical cell, Y and then X.
-    const Actors::LogicalCell cell = Actors::ReadLogicalCell(HeroOf(resources), random);
+    const Actors::LogicalCell cell = Actors::ReadLogicalCell(resources.world.Hero(), random);
     Kernel::WorldState& world = resources.world;
     const Actors::ActorConstructionContext construction{Kernel::TerrainOf(resources), world.CurrentMap(),
                                                         Terrain::CullingScene::Game, resources.camera.fixedHeight};
@@ -562,7 +557,7 @@ Core::Expected<void, std::string> DressThePortrait(LetterPortrait& portrait, Ker
     // 0x497836..0x497855: the x87 with the published hero's scale, stored as float.
     portrait.helperScale =
         static_cast<float>(static_cast<double>(portrait.helper.scale) * static_cast<double>(HelperScaleFactor) /
-                           static_cast<double>(HeroOf(resources).scale));
+                           static_cast<double>(resources.world.Hero().scale));
     // 0x49784a..0x497875.
     actor.safeZone = actor.wings.model != Kernel::NoItemModel && action > LastGroundAction ? 1 : 0;
     return {};
@@ -572,7 +567,7 @@ Core::Expected<bool, std::string> CopyTheHeroToThePortrait(LetterPortrait& portr
                                                            const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
-    const Kernel::ActorState& hero = HeroOf(resources);
+    const Kernel::ActorState& hero = resources.world.Hero();
     // 0x49654e..0x496572.
     if (actor.characterClass != hero.characterClass)
     {
@@ -957,7 +952,7 @@ Ui::OldPortraitHook LetterPortraitHook(const Kernel::WorldEntryResources& resour
                 TurnThePortrait(portrait);
             return {};
         case Ui::PortraitCallKind::Step:
-            portrait.actor.byte360 = HeroOf(resources).byte360;
+            portrait.actor.byte360 = resources.world.Hero().byte360;
             return {};
         }
         return {};

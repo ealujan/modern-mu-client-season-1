@@ -22,12 +22,6 @@ struct ActorState;
 namespace Client::Skills
 {
 
-// 0x517630 and the inline accesses to +0x38e: a one-byte entry, one rand() when closed at 0.
-inline constexpr std::uint16_t SkillCloseRandoms = 1;
-
-// 0x517630 (thiscall on 0x57630c8) and its inline copies: opens +0x38e, reads it and closes it.
-[[nodiscard]] std::uint8_t ReadTheSkill(Kernel::ActorState& actor, Crt::CrtRandom& random);
-
 // 0x59fb80(skill, …): opens the own record ([0x7681eb4], 0x40ad90), looks for `skill` among the 64 bytes of +0x6c of
 // [0x7681eb0] and closes it (0x40b4d0: 3848 rand() if it is left at 0). Returns its slot, or 0 if absent. The other
 // arguments the caller pushes stay on the stack for 0x53e2b0.

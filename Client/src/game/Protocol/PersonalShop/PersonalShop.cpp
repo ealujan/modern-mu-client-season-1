@@ -1,6 +1,7 @@
 #include "Protocol/PersonalShop/PersonalShop.h"
 
 #include "Core/ByteReader.h"
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Network/WireText.h"
 #include "Network/Field.h"
@@ -68,12 +69,6 @@ Network::PacketLayout LayoutOf(const Network::Packet& packet, std::size_t minimu
     return {{packet.Type(), PersonalShopOpcode, std::nullopt}, minimumSize, address};
 }
 
-std::uint16_t KeyOf(std::span<const std::byte, KeySize> bytes)
-{
-    return static_cast<std::uint16_t>((std::to_integer<std::uint16_t>(bytes[0]) << 8) |
-                                      std::to_integer<std::uint16_t>(bytes[1]));
-}
-
 // The title's 36 bytes up to the first 0: the stack's terminator goes in the 37th.
 Network::WireText TitleText(std::span<const std::byte> bytes)
 {
@@ -91,7 +86,7 @@ Network::WireText TitleText(std::span<const std::byte> bytes)
 
 ShopTitleEntry ReadTitleEntry(std::span<const std::byte, TitleEntrySize> bytes)
 {
-    return ShopTitleEntry{.key = KeyOf(bytes.first<KeySize>()),
+    return ShopTitleEntry{.key = Core::U16BeAt(bytes.first<KeySize>(), 0),
                           .title = TitleText(bytes.subspan<KeySize, TitleSize>())};
 }
 

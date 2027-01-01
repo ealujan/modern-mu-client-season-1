@@ -1,5 +1,6 @@
 #include "Ui/LetterModel.h"
 
+#include "Core/CStrings.h"
 #include "Crt/Msvc6Sort.h"
 
 #include <algorithm>
@@ -23,7 +24,7 @@ signed char SignedChar(char value)
 // strncpy of `size` up to the first '\0'.
 std::string Cut(std::string_view text, std::size_t size)
 {
-    const std::string_view cut = text.substr(0, text.find('\0'));
+    const std::string_view cut = Core::UpToNul(text);
     return std::string(cut.substr(0, size));
 }
 
@@ -60,8 +61,8 @@ bool TextComesAfter(std::string_view a, std::string_view b, bool* same)
 {
     if (same != nullptr)
         *same = false;
-    a = a.substr(0, a.find('\0'));
-    b = b.substr(0, b.find('\0'));
+    a = Core::UpToNul(a);
+    b = Core::UpToNul(b);
     const std::size_t shorter = std::min(a.size(), b.size());
     for (std::size_t at = 0; at < shorter; ++at)
     {

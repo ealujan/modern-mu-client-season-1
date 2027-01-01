@@ -170,6 +170,16 @@ struct CharacterStepContext
     const Kernel::IEffectSpawner* effectSpawner = nullptr;
 };
 
+// 0x517630 and the inline accesses to +0x38e: a one-byte entry, one rand() when closed at 0.
+inline constexpr std::uint16_t SkillCloseRandoms = 1;
+
+// 0x517630 (thiscall on 0x57630c8) and its inline copies: opens +0x38e, reads it and closes it.
+[[nodiscard]] std::uint8_t ReadTheSkill(Kernel::ActorState& actor, Crt::CrtRandom& random);
+
+// 0x41ed10(sound, …) of the attack steps, at `actor` where it has one: CL10 decides how it sounds.
+void RequestTheSound(const CharacterStepContext& context, Audio::SoundId sound,
+                     const Kernel::ActorState* actor = nullptr);
+
 // 0x508f00. It stops with an error, in the original's order, without the map loaded
 // (0x508f14), in the branches of 0x508ba0 MuRet does not have, in those of 0x4fd5f0 outside the still 0x20a (06, its
 // table of stops) and in those of 0x505de0 that create effects or particles MuRet does not have (06, "Los efectos

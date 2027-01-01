@@ -72,12 +72,6 @@ constexpr std::int32_t SecondWingsKind = 7;
 constexpr std::int32_t CapeKind = 0x18;
 constexpr std::int32_t CapeOfTheFenrirKind = 0x1c;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // What sprintf leaves in [EBP − 0xac], if it fits in `room` bytes with its zero.
 Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
                                               std::string_view where)
@@ -111,18 +105,18 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, cons
     context.hud.textColors = ChaosTitleColors;
     if (mix.chaosMixMode != 0 && mix.chaosMixMode != 1)
     {
-        auto title = TextOf(context, PlainTitleText, "0x5fece2");
+        auto title = Ui::TextOrError(context.texts, PlainTitleText, "0x5fece2");
         if (!title.HasValue())
             return Core::Unexpected(title.Error());
         KeepATitle(context, title.Value(), view.title);
         return {};
     }
-    auto title = TextOf(context, mix.chaosMixMode == 0 ? RegularTitleText : WeaponTitleText, "0x5fed39");
+    auto title = Ui::TextOrError(context.texts, mix.chaosMixMode == 0 ? RegularTitleText : WeaponTitleText, "0x5fed39");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     KeepATitle(context, title.Value(), view.title);
     view.taxed = true;
-    auto format = TextOf(context, TaxText, "0x5fed54");
+    auto format = Ui::TextOrError(context.texts, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     auto tax = Fits(context.texts, Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
@@ -160,9 +154,9 @@ Core::Expected<std::string, std::string> TheFenrirCapeName(const Ui::GameHudCont
     if (mix.mixCapeKind != 3 && mix.mixCapeKind != 4)
         return Core::Unexpected(
             std::format("0x5ff258: el 0x1c con la capa {} deja el buffer de antes", mix.mixCapeKind));
-    auto first = TextOf(context, 1923, "0x5ff2ab");
-    auto cape = TextOf(context, CapeKindText + (mix.mixCapeKind == 3 ? 0u : 1u), "0x5ff2ab");
-    auto create = TextOf(context, CreateText, "0x5ff2ab");
+    auto first = Ui::TextOrError(context.texts, 1923, "0x5ff2ab");
+    auto cape = Ui::TextOrError(context.texts, CapeKindText + (mix.mixCapeKind == 3 ? 0u : 1u), "0x5ff2ab");
+    auto create = Ui::TextOrError(context.texts, CreateText, "0x5ff2ab");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
     if (!cape.HasValue())
@@ -176,7 +170,7 @@ Core::Expected<std::string, std::string> TheFenrirCapeName(const Ui::GameHudCont
 Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& context, const ChaosMixState& mix,
                                                     std::int32_t shown)
 {
-    const auto text = [&context](std::size_t index) { return TextOf(context, index, "0x5ff2ab"); };
+    const auto text = [&context](std::size_t index) { return Ui::TextOrError(context.texts, index, "0x5ff2ab"); };
     if (mix.mixKind == CapeKind)
     {
         auto name = text(CapeNameText);
@@ -218,8 +212,8 @@ Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& co
 Core::Expected<void, std::string> FillTheRate(Ui::GameHudContext& context, const ChaosMixState& mix, std::int32_t shown,
                                               std::int32_t rate, ChaosBoxView& view)
 {
-    auto format = TextOf(context, RateText, "0x5ff336");
-    auto mixing = TextOf(context, MixingText, "0x5ff336");
+    auto format = Ui::TextOrError(context.texts, RateText, "0x5ff336");
+    auto mixing = Ui::TextOrError(context.texts, MixingText, "0x5ff336");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     if (!mixing.HasValue())
@@ -251,7 +245,7 @@ Core::Expected<void, std::string> FillThePrice(Ui::GameHudContext& context, cons
     const std::string taxed = TaxedPriceText(mix.mixPrice, taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
     const std::size_t text = potion ? PotionPriceText : PriceText;
-    auto format = TextOf(context, text, potion ? "0x5ff444" : "0x5ff423");
+    auto format = Ui::TextOrError(context.texts, text, potion ? "0x5ff444" : "0x5ff423");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     // The real file's two have no conversion, and in a translation "50% de" would take the price.
@@ -263,7 +257,7 @@ Core::Expected<void, std::string> FillThePrice(Ui::GameHudContext& context, cons
         return Core::Unexpected(line.Error());
     if (potion)
     {
-        auto below = TextOf(context, WarningThirdText, "0x5ff46a");
+        auto below = Ui::TextOrError(context.texts, WarningThirdText, "0x5ff46a");
         if (!below.HasValue())
             return Core::Unexpected(below.Error());
         Keep(context, below.Value(), view.potionLine);
@@ -278,7 +272,7 @@ Core::Expected<void, std::string> FillTheRows(Ui::GameHudContext& context, std::
 {
     for (std::size_t i = 0; i < count; ++i)
     {
-        auto text = TextOf(context, first + i, "0x5ff555");
+        auto text = Ui::TextOrError(context.texts, first + i, "0x5ff555");
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
         ChaosWarning& warning = view.warnings.emplace_back();
@@ -292,7 +286,7 @@ Core::Expected<void, std::string> FillTheRows(Ui::GameHudContext& context, std::
 Core::Expected<void, std::string> FillTheWeaponWarnings(Ui::GameHudContext& context, std::string_view mixing,
                                                         ChaosBoxView& view)
 {
-    auto warning = TextOf(context, WarningText, "0x5ff674");
+    auto warning = Ui::TextOrError(context.texts, WarningText, "0x5ff674");
     if (!warning.HasValue())
         return Core::Unexpected(warning.Error());
     auto first = Fits(context.texts, Crt::Sprintf(warning.Value(), mixing), RoomOfTheFrame, "0x5ff674");
@@ -308,9 +302,9 @@ Core::Expected<void, std::string> FillTheWarnings(Ui::GameHudContext& context, c
                                                   ChaosBoxView& view)
 {
     context.hud.textColors = ChaosJewelColors;
-    auto jewel = TextOf(context, JewelText, "0x5ff4bf");
-    auto mixing = TextOf(context, MixingText, "0x5ff4bf");
-    auto second = TextOf(context, JewelSecondText, "0x5ff50c");
+    auto jewel = Ui::TextOrError(context.texts, JewelText, "0x5ff4bf");
+    auto mixing = Ui::TextOrError(context.texts, MixingText, "0x5ff4bf");
+    auto second = Ui::TextOrError(context.texts, JewelSecondText, "0x5ff50c");
     if (!jewel.HasValue())
         return Core::Unexpected(jewel.Error());
     if (!mixing.HasValue())
@@ -351,7 +345,7 @@ Core::Expected<void, std::string> FillTheMixButton(Ui::GameHudContext& context, 
     if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, box.width, box.height))
         return {};
     view.mixPressed = context.leftDown;
-    auto help = TextOf(context, MixingText, "0x5ff811");
+    auto help = Ui::TextOrError(context.texts, MixingText, "0x5ff811");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
     view.mixHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
@@ -396,11 +390,6 @@ Core::Expected<void, std::string> FillTheMix(Ui::GameHudContext& context, ChaosM
     return FillTheMixButton(context, button, view);
 }
 
-void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
-{
-    ui.npcWindowX = window.left;
-    ui.npcWindowY = window.top;
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -410,7 +399,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::ChaosBoxLayout& layout = ui.npcLayouts.chaosBox;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     ChaosBoxView view;
     Ui::ItemMark inEffect{};
     view.cells = Ui::GridCellsOf(context.world.NpcGrids().chaosBox, inEffect);
@@ -423,7 +412,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
         if (const std::optional<Kernel::ChaosBoxLayout> placed = mix.ports.show(view))
             layout = *placed;
     }
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 } // namespace Client::ChaosMix

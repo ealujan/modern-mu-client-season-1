@@ -14,11 +14,6 @@ constexpr std::string_view HttpsScheme = "https://";
 constexpr std::string_view BugSplatDomain = ".bugsplat.com";
 constexpr std::string_view HostEnd = "/?#:";
 
-bool EndsWithIgnoringCase(std::string_view text, std::string_view suffix)
-{
-    return text.size() >= suffix.size() &&
-           Core::EqualsIgnoringAsciiCase(text.substr(text.size() - suffix.size()), suffix);
-}
 } // namespace
 
 std::optional<std::string> BugSplatDatabaseOf(std::string_view uploadUrl)
@@ -30,7 +25,7 @@ std::optional<std::string> BugSplatDatabaseOf(std::string_view uploadUrl)
     }
     uploadUrl.remove_prefix(HttpsScheme.size());
     const std::string_view host = uploadUrl.substr(0, uploadUrl.find_first_of(HostEnd));
-    if (!EndsWithIgnoringCase(host, BugSplatDomain))
+    if (!Core::EndsWithIgnoringAsciiCase(host, BugSplatDomain))
     {
         return std::nullopt;
     }

@@ -212,12 +212,6 @@ Core::Expected<void, std::string> UpdateTheHead(Kernel::ActorState& hero, const 
     return {};
 }
 
-std::uint8_t ReadCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
-}
-
 // 0x56b72f..0x56b77f: the SetCursorPos place. Y = height · y / 480 (unsigned MUL); X = (640 · x / 260, signed IMUL) ·
 // width / 640 (unsigned MUL): the cursor lands at x · width / 260, not at x · width / 640 (Q-C1330).
 std::pair<std::int32_t, std::int32_t> EventWindowCursor(std::int32_t mouseX, std::int32_t mouseY, std::int32_t width,
@@ -315,22 +309,25 @@ Core::Expected<void, std::string> UseGroundClick(Kernel::ActorState& hero, const
         const auto visibleY = Math::OriginalFtolLow(static_cast<double>(hero.position.y) * CellReciprocal);
         if (!visibleX || !visibleY)
             return Core::Unexpected(std::string("0x59deb3: posición fuera del perfil ftol"));
-        if (std::abs(static_cast<int>(ReadCell(hero.cellXAccesses, hero.cellX, context.random)) - *visibleX) >= 2)
+        if (std::abs(static_cast<int>(Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random)) -
+                     *visibleX) >= 2)
             return {};
-        if (std::abs(static_cast<int>(ReadCell(hero.cellYAccesses, hero.cellY, context.random)) - *visibleY) >= 2)
+        if (std::abs(static_cast<int>(Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random)) -
+                     *visibleY) >= 2)
             return {};
     }
     const auto target = *picked.Value();
     state.targetX = target.x;
     state.targetY = target.y;
-    const auto x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
-    if (x == target.x && ReadCell(hero.cellYAccesses, hero.cellY, context.random) == target.y && hero.movement != 0)
+    const auto x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
+    if (x == target.x && Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random) == target.y &&
+        hero.movement != 0)
     {
         mouse.updateTime = 0;
         return {};
     }
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     // 0x4eac0a..0x4eac41: with a Crywolf altar in 0x6c8e54, a click on the ground also sets the goal to 0.
     const auto path = Actors::FindThePath(context.world, terrain.attributes->cells, {startX, startY}, target);
     if (!path)
@@ -379,8 +376,8 @@ Core::Expected<void, std::string> SendTheElfCell(Kernel::ActorState& hero, const
                         InHalfOpenRange(left, FirstCodeOf(ItemGroup::Bows), Codes::Bolt) || left == Codes::CelestialBow;
     if (!shoots)
         return {};
-    const auto y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     if (!context.sendElfCell)
         return {};
     return context.sendElfCell(x, y);
@@ -432,15 +429,15 @@ Core::Expected<MoveHeroEnd, std::string> AttackTheChosen(Kernel::ActorState& her
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver al elegido"));
     // 0x59d439..0x59d531: the Y and the X, each in its own access.
-    const auto fromY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto fromX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto fromY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto fromX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     // A line that leaves TerrainWall (0x55886d reads the memory next to it, 0x7d0d348 + 2 · index): MuRet discards the
     // click as unseen, with the rand() of both reads (07, Q-C1179).
     const auto seen = Pathfinding::CanSeeTheCell(terrain.attributes->cells, fromX, fromY, *targetX, *targetY);
     if (!seen || !*seen)
         return MoveHeroEnd::Continue;
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     // The chosen one's cell outside the grid, which the A* takes as a linear index (the next row, or outside the 65536
     // WORDs): MuRet discards the click, with the rand() of the four reads (07, Q-C1179).
     constexpr std::int32_t LastCell = 0xff;
@@ -526,8 +523,8 @@ Core::Expected<void, std::string> WalkToTheObject(Kernel::ActorState& hero, cons
     hero.movementType = UseTheObjectMovement;
     context.world.ChosenNpc().type = object->type;
     context.world.ChosenNpc().angle = std::bit_cast<std::uint32_t>(object->transform.angles.z);
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     if (const auto path = Actors::FindThePath(context.world, terrain.attributes->cells, {startX, startY}, goal))
     {
         hero.path = *path;
@@ -562,8 +559,8 @@ Core::Expected<void, std::string> WalkToTheNpc(Kernel::ActorState& hero, const H
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x4eac00: falta TerrainWall para caminar"));
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     const Pathfinding::PathCell goal{static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff)};
     if (*x != goal.x || *y != goal.y)
         return Core::Unexpected(std::format("0x59dc32: el destino ({}, {}) del NPC sale del mapa", *x, *y));
@@ -598,8 +595,8 @@ Core::Expected<void, std::string> WalkToTheFloorItem(Kernel::ActorState& hero, c
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x4eac00: falta TerrainWall para caminar"));
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     const Pathfinding::PathCell target{static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff)};
     if (*x != target.x || *y != target.y)
         return Core::Unexpected(std::format("0x59ddbc: el destino ({}, {}) del ítem del piso sale del mapa", *x, *y));
@@ -649,8 +646,8 @@ Core::Expected<void, std::string> FollowTheChosen(Kernel::ActorState& hero, cons
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x4eac00: falta TerrainWall para caminar"));
-    const auto startY = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto startX = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto startY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto startX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     const Pathfinding::PathCell target{static_cast<std::uint8_t>(*x & 0xff), static_cast<std::uint8_t>(*y & 0xff)};
     if (*x != target.x || *y != target.y)
         return Core::Unexpected(std::format("0x59ba9c: la celda ({}, {}) del seguido sale del mapa", *x, *y));

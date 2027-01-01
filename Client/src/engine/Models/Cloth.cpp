@@ -22,44 +22,40 @@
 #include <span>
 #include <vector>
 
-// Contract: Client/docs/research/06-render-escenas-y-ui.md, "La tela de la clase 4". F() is the original's float
-// FSTP; everything else is double, like the x87 stack at 53-bit precision (control word 0x27F). The constants are the
-// file's floats, with their addresses.
+// Contract: Client/docs/research/06-render-escenas-y-ui.md, "La tela de la clase 4". Math::F32() is the original's
+// float FSTP; everything else is double, like the x87 stack at 53-bit precision (control word 0x27F). The constants are
+// the file's floats, with their addresses.
 namespace Client::Models
 {
 namespace
 {
 // The file's floats, by their bits: 0x6b8cf4 is 0x3ecccccc, not the compiler's 0.4f (0x3ecccccd), and gives a
 // different grid.
-constexpr float Bits(std::uint32_t bits)
-{
-    return std::bit_cast<float>(bits);
-}
-constexpr float WidthGrowth = Bits(0x3ecccccc);        // 0x6b8cf4: 0.4 (the row width grows)
-constexpr float WidthStart = Bits(0x3f19999a);         // 0x6b8a20: 0.6
-using Math::Half;                                      // 0x6b882c: 0.5
-constexpr float ArchDepth = Bits(0x41200000);          // 0x6b87a8: 10
-constexpr float Twenty = Bits(0x41a00000);             // 0x6b86d0 and the grid's immediate
-constexpr float ShortFactor = Bits(0x3f4ccccd);        // 0x6b8a38: 0.8
-using Math::Hundredth;                                 // 0x6b88d4 and 0x6b86c0: 0.01
-using Math::Tenth;                                     // 0x6b87b8: 0.1
-constexpr float GravityScale = Bits(0x42c80000);       // 0x6b86b4: 100
-constexpr float OneEighty = Bits(0x43340000);          // 0x6b86bc: 180
-constexpr float RandomizedWindStep = Bits(0x3ca3d70a); // 0x6b89e4: 0.02
-constexpr float Degree = Math::DegreesToRadians;       // 0x6b8cf8 and 0x6ba360: π/180
-using Math::Thousandth;                                // 0x6b89c8: 0.001
-constexpr float ThirtySecond = Bits(0x3d000000);       // 0x6b8880: 1/32
-constexpr float Three = Bits(0x40400000);              // 0x6b86b8: 3
-constexpr float Gravity = Bits(0x411ccccd);            // 0x6c7a40, in .data: 9.8
-constexpr float GravityFactor = Bits(0x3b23d70a);      // 0x6c7a44: 0.0025
-constexpr float InverseMass = Bits(0x43c80000);        // 0x6c7a48: 400
-constexpr float GlowBase = Bits(0x3ecccccd);           // 0x6b87b4: 0.4
-using Math::Fifth;                                     // 0x6b8854 and 0x6b8cfc: 0.2
-constexpr float LastRow = Bits(0x3f7d70a4);            // 0x6b8d00: 0.99
-constexpr float WindFloor = Bits(0xbe4ccccd);          // 0x6b8d3c: −0.2
-constexpr float WindCeiling = Bits(0x3f800000);        // 0x6b87d4: 1
-constexpr double MeshSpringSpan = 10.0;                // 0x6b8d30, a double
-constexpr float MeshNeighbourReach = Bits(0x3f99999a); // 0x6b8bb0: 1.2
+constexpr float WidthGrowth = Math::FloatOf(0x3ecccccc);        // 0x6b8cf4: 0.4 (the row width grows)
+constexpr float WidthStart = Math::FloatOf(0x3f19999a);         // 0x6b8a20: 0.6
+using Math::Half;                                               // 0x6b882c: 0.5
+constexpr float ArchDepth = Math::FloatOf(0x41200000);          // 0x6b87a8: 10
+constexpr float Twenty = Math::FloatOf(0x41a00000);             // 0x6b86d0 and the grid's immediate
+constexpr float ShortFactor = Math::FloatOf(0x3f4ccccd);        // 0x6b8a38: 0.8
+using Math::Hundredth;                                          // 0x6b88d4 and 0x6b86c0: 0.01
+using Math::Tenth;                                              // 0x6b87b8: 0.1
+constexpr float GravityScale = Math::FloatOf(0x42c80000);       // 0x6b86b4: 100
+constexpr float OneEighty = Math::FloatOf(0x43340000);          // 0x6b86bc: 180
+constexpr float RandomizedWindStep = Math::FloatOf(0x3ca3d70a); // 0x6b89e4: 0.02
+constexpr float Degree = Math::DegreesToRadians;                // 0x6b8cf8 and 0x6ba360: π/180
+using Math::Thousandth;                                         // 0x6b89c8: 0.001
+constexpr float ThirtySecond = Math::FloatOf(0x3d000000);       // 0x6b8880: 1/32
+constexpr float Three = Math::FloatOf(0x40400000);              // 0x6b86b8: 3
+constexpr float Gravity = Math::FloatOf(0x411ccccd);            // 0x6c7a40, in .data: 9.8
+constexpr float GravityFactor = Math::FloatOf(0x3b23d70a);      // 0x6c7a44: 0.0025
+constexpr float InverseMass = Math::FloatOf(0x43c80000);        // 0x6c7a48: 400
+constexpr float GlowBase = Math::FloatOf(0x3ecccccd);           // 0x6b87b4: 0.4
+using Math::Fifth;                                              // 0x6b8854 and 0x6b8cfc: 0.2
+constexpr float LastRow = Math::FloatOf(0x3f7d70a4);            // 0x6b8d00: 0.99
+constexpr float WindFloor = Math::FloatOf(0xbe4ccccd);          // 0x6b8d3c: −0.2
+constexpr float WindCeiling = Math::FloatOf(0x3f800000);        // 0x6b87d4: 1
+constexpr double MeshSpringSpan = 10.0;                         // 0x6b8d30, a double
+constexpr float MeshNeighbourReach = Math::FloatOf(0x3f99999a); // 0x6b8bb0: 1.2
 
 constexpr std::uint32_t WindModeMask = 0x300;
 constexpr std::uint32_t WindRises = 0x100;
@@ -77,11 +73,6 @@ constexpr int ProtectionRandoms = 4;
 constexpr int WindWalks = 5;
 
 using Math::D;
-
-constexpr float F(double value)
-{
-    return static_cast<float>(value);
-}
 
 // 0x4ec110 with its fourth argument at 1 (Math/OriginalRotation.h) on a bone kept as a glm matrix.
 glm::vec3 TransformPosition(const Math::BoneTransform& m, const glm::vec3& v, const ClothBody& body)
@@ -114,8 +105,8 @@ struct Separation
 
 Separation Distance(const ClothParticle& a, const ClothParticle& b)
 {
-    const glm::vec3 d{F(D(a.position.x) - D(b.position.x)), F(D(a.position.y) - D(b.position.y)),
-                      F(D(a.position.z) - D(b.position.z))};
+    const glm::vec3 d{Math::F32(D(a.position.x) - D(b.position.x)), Math::F32(D(a.position.y) - D(b.position.y)),
+                      Math::F32(D(a.position.z) - D(b.position.z))};
     return {d, std::sqrt((D(d.x) * D(d.x) + D(d.y) * D(d.y)) + D(d.z) * D(d.z))};
 }
 
@@ -140,11 +131,11 @@ void ApplyTheCorrections(ClothParticle& particle)
     if (particle.corrections > 0)
     {
         const double count = static_cast<double>(particle.corrections);
-        particle.correction = {F(D(particle.correction.x) / count), F(D(particle.correction.y) / count),
-                               F(D(particle.correction.z) / count)};
-        particle.position = {F(D(particle.correction.x) + D(particle.position.x)),
-                             F(D(particle.correction.y) + D(particle.position.y)),
-                             F(D(particle.position.z) + D(particle.correction.z))};
+        particle.correction = {Math::F32(D(particle.correction.x) / count), Math::F32(D(particle.correction.y) / count),
+                               Math::F32(D(particle.correction.z) / count)};
+        particle.position = {Math::F32(D(particle.correction.x) + D(particle.position.x)),
+                             Math::F32(D(particle.correction.y) + D(particle.position.y)),
+                             Math::F32(D(particle.position.z) + D(particle.correction.z))};
         particle.correction = glm::vec3(0.0f);
         particle.corrections = 0;
     }
@@ -178,7 +169,7 @@ std::int32_t NeighbourAcross(const Data::Models::Mesh& mesh, std::int32_t a, std
 void WalkTheWind(ClothWorld& world)
 {
     const int step = world.random.Next() % 200 - 100;
-    float base = F(D(world.windBase) + static_cast<double>(step) * D(Thousandth));
+    float base = Math::F32(D(world.windBase) + static_cast<double>(step) * D(Thousandth));
     if (!(WindFloor <= base))
     {
         base = WindFloor;
@@ -272,7 +263,7 @@ void Cloth::LinkTheMeshSprings(const Data::Models::Mesh& mesh)
     {
         m_springs.push_back(ClothSpring{.a = static_cast<std::int16_t>(a),
                                         .b = static_cast<std::int16_t>(b),
-                                        .shortest = F(D(rest) * D(Half)),
+                                        .shortest = Math::F32(D(rest) * D(Half)),
                                         .rest = rest,
                                         .flags = springFlags});
     };
@@ -287,7 +278,7 @@ void Cloth::LinkTheMeshSprings(const Data::Models::Mesh& mesh)
                 continue;
             const ClothParticle& first = m_particles[static_cast<std::size_t>(a)];
             const ClothParticle& second = m_particles[static_cast<std::size_t>(b)];
-            const float rest = F(Distance(first, second).length);
+            const float rest = Math::F32(Distance(first, second).length);
             // 0x456094..0x4560b1: FSUB of the two floats on the x87, unrounded, against the double 10.
             const bool wide = std::abs(D(first.position.x) - D(second.position.x)) > MeshSpringSpan;
             const auto springFlags = static_cast<std::uint8_t>(wide ? (Relaxes | Pulls) : (Restrains | Pulls));
@@ -303,7 +294,7 @@ void Cloth::LinkTheMeshSprings(const Data::Models::Mesh& mesh)
             const bool linked = std::ranges::any_of(m_springs, [c, d](const ClothSpring& spring)
                                                     { return spring.a == c && spring.b == d; });
             if (!linked)
-                add(c, d, F(across), springFlags);
+                add(c, d, Math::F32(across), springFlags);
         }
     }
 }
@@ -367,8 +358,8 @@ void Cloth::BuildTheGridOnTheMesh(const ClothShape& shape, std::int32_t meshInde
             if (vertex >= 0 && static_cast<std::size_t>(vertex) < mesh.texCoords.size())
             {
                 mesh.texCoords[static_cast<std::size_t>(vertex)] = {
-                    .u = F(static_cast<double>(column) / static_cast<double>(m_columns - 1)),
-                    .v = F(static_cast<double>(row) / static_cast<double>(m_rows - 1))};
+                    .u = Math::F32(static_cast<double>(column) / static_cast<double>(m_columns - 1)),
+                    .v = Math::F32(static_cast<double>(row) / static_cast<double>(m_rows - 1))};
             }
         }
     }
@@ -386,18 +377,18 @@ void Cloth::PlaceTheGrid(const Math::BoneTransform& m, bool hasTheBone, const Cl
         {
             span = D(m_width) *
                    ((static_cast<double>(j) * D(WidthGrowth)) / static_cast<double>(m_rows - 1) + D(WidthStart));
-            dx = F(span / static_cast<double>(m_columns - 1));
+            dx = Math::F32(span / static_cast<double>(m_columns - 1));
         }
-        const float half = F(span * D(Half));
-        const float z = F(-(static_cast<double>(j) * D(m_dy)));
+        const float half = Math::F32(span * D(Half));
+        const float z = Math::F32(-(static_cast<double>(j) * D(m_dy)));
         for (std::int32_t i = 0; i < m_columns; ++i)
         {
-            const float x = F(static_cast<double>(i) * D(dx) - D(half));
+            const float x = Math::F32(static_cast<double>(i) * D(dx) - D(half));
             float y = Twenty;
             if (arch == 1)
             {
                 const double t = ArchOf(i, m_columns);
-                y = F(D(Twenty) - t * t * D(ArchDepth));
+                y = Math::F32(D(Twenty) - t * t * D(ArchDepth));
             }
             else if (arch == 2)
             {
@@ -423,11 +414,11 @@ void Cloth::LinkTheGridSprings()
     const std::uint8_t diagonal = rises ? 0 : Relaxes;
     const auto add = [this](std::int32_t a, std::int32_t b, std::uint8_t flags)
     {
-        const float rest =
-            F(Distance(m_particles[static_cast<std::size_t>(a)], m_particles[static_cast<std::size_t>(b)]).length);
+        const float rest = Math::F32(
+            Distance(m_particles[static_cast<std::size_t>(a)], m_particles[static_cast<std::size_t>(b)]).length);
         m_springs.push_back(ClothSpring{.a = static_cast<std::int16_t>(a),
                                         .b = static_cast<std::int16_t>(b),
-                                        .shortest = F(D(rest) * D(ShortFactor)),
+                                        .shortest = Math::F32(D(rest) * D(ShortFactor)),
                                         .rest = rest,
                                         .flags = flags});
     };
@@ -471,8 +462,8 @@ void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::M
     const auto count = static_cast<std::size_t>(m_columns) * static_cast<std::size_t>(m_rows);
     m_particles.assign(count, ClothParticle{});
     m_springs.clear();
-    m_dx = F(D(m_width) / static_cast<double>(m_columns - 1));
-    m_dy = F(D(m_height) / static_cast<double>(m_rows - 1));
+    m_dx = Math::F32(D(m_width) / static_cast<double>(m_columns - 1));
+    m_dy = Math::F32(D(m_height) / static_cast<double>(m_rows - 1));
 
     // The provisional grid, with the object's angles and the bone's translation.
     Math::BoneTransform m = Math::BoneTransformOf(Math::OriginalAngleMatrix(body.angles));
@@ -503,12 +494,12 @@ void Cloth::AnchorTheTopRow(const Math::BoneTransform& matrix, const ClothBody& 
             span = D(m_width) * D(WidthStart);
             dx = span / static_cast<double>(m_columns - 1);
         }
-        const float x = F((static_cast<double>(i) * dx - span * D(Half)) + D(m_anchor.x));
+        const float x = Math::F32((static_cast<double>(i) * dx - span * D(Half)) + D(m_anchor.x));
         float y = m_anchor.y;
         if ((m_flags & ArchMask) == 1)
         {
             const double t = ArchOf(i, m_columns);
-            y = F(D(y) - t * t * D(ArchDepth));
+            y = Math::F32(D(y) - t * t * D(ArchDepth));
         }
         ClothParticle& particle = m_particles[static_cast<std::size_t>(i)];
         particle.position = TransformPosition(matrix, {m_anchor.z, -y, x}, body);
@@ -541,19 +532,19 @@ bool Cloth::Step(float dt, const ClothBody& body, ClothWorld& world, ClothWindSo
     {
         // The original divides by the byte without checking it: 0x50ba30 never leaves it at 0.
         const int range = m_windRange == 0 ? 1 : m_windRange;
-        m_wind = F(static_cast<double>(world.random.Next() % range + m_windMinimum) * D(Hundredth));
+        m_wind = Math::F32(static_cast<double>(world.random.Next() % range + m_windMinimum) * D(Hundredth));
     }
     else if (fallbackWind == ClothWindSource::Randomized)
     {
-        m_wind = F(static_cast<double>(world.random.Next() % 40 + 10) * D(RandomizedWindStep));
+        m_wind = Math::F32(static_cast<double>(world.random.Next() % 40 + 10) * D(RandomizedWindStep));
     }
     else
     {
         m_wind = world.windBase;
     }
     const double angle = (D(body.angles.z) + D(OneEighty)) * D(Degree);
-    world.wind.x = F(Math::RoundedSin(angle) * D(m_wind));
-    world.wind.y = F(-(Math::RoundedCos(angle) * D(m_wind)));
+    world.wind.x = Math::F32(Math::RoundedSin(angle) * D(m_wind));
+    world.wind.y = Math::F32(-(Math::RoundedCos(angle) * D(m_wind)));
 
     // 0x4555d0: the forces (+0x14), the springs, the anchoring (+0xc) and the integration; the ones of vtable 0x6b8d04,
     // on the mesh.
@@ -580,8 +571,8 @@ bool Cloth::Step(float dt, const ClothBody& body, ClothWorld& world, ClothWindSo
         for (int k = 0; k < 3; ++k)
         {
             const double v = (D(InverseMass) * D(particle.force[k])) * D(dt) + D(particle.velocity[k]);
-            particle.velocity[k] = F(v);
-            particle.position[k] = F(v * D(dt) + D(particle.position[k]));
+            particle.velocity[k] = Math::F32(v);
+            particle.position[k] = Math::F32(v * D(dt) + D(particle.position[k]));
         }
     }
     return Constrain(body);
@@ -619,18 +610,19 @@ void Cloth::PushTheParticle(ClothParticle& particle, std::int32_t distance, cons
     const int weight = u >= 4 ? 6 : (u == 0 ? 0 : static_cast<int>(u) + 2);
     for (int k = 0; k < 3; ++k)
     {
-        particle.force[k] = F(static_cast<double>(weight) * D(world.wind[k]) - D(particle.velocity[k]) * D(Hundredth));
+        particle.force[k] =
+            Math::F32(static_cast<double>(weight) * D(world.wind[k]) - D(particle.velocity[k]) * D(Hundredth));
     }
     if (windMode == WindRises)
     {
-        particle.force.z = F((D(m_wind) + D(Tenth)) * static_cast<double>(weight) + D(particle.force.z));
+        particle.force.z = Math::F32((D(m_wind) + D(Tenth)) * static_cast<double>(weight) + D(particle.force.z));
     }
     else if (windMode == WindFromBytes)
     {
-        particle.force.z = F(static_cast<double>(weight) * D(m_wind) + D(particle.force.z));
+        particle.force.z = Math::F32(static_cast<double>(weight) * D(m_wind) + D(particle.force.z));
     }
     const double pull = (m_flags & GravityMask) == StrongGravity ? D(OneEighty) : D(GravityScale);
-    particle.force.z = F(D(particle.force.z) - gravity * pull);
+    particle.force.z = Math::F32(D(particle.force.z) - gravity * pull);
 }
 
 // 0x4565f0 without 0x10000000: the same counter access (4 rand() on close), and the same distance for all,
@@ -696,24 +688,24 @@ void Cloth::PullTheSprings()
         for (int k = 0; k < 3; ++k)
         {
             const double value = stretch * D(separation.delta[k]) / separation.length;
-            float stored = F(value);
+            float stored = Math::F32(value);
             if ((m_flags & SpringScales) != 0)
             {
-                stored = F((D(spring.rest) * D(ThirtySecond)) * value);
+                stored = Math::F32((D(spring.rest) * D(ThirtySecond)) * value);
             }
             if ((m_flags & WindModeMask) == WindRises)
             {
-                stored = F(D(stored) * D(Three));
+                stored = Math::F32(D(stored) * D(Three));
             }
             pull[static_cast<std::size_t>(k)] = stored;
         }
         for (int k = 0; k < 3; ++k)
         {
-            a.force[k] = F(-D(pull[static_cast<std::size_t>(k)]) + D(a.force[k]));
+            a.force[k] = Math::F32(-D(pull[static_cast<std::size_t>(k)]) + D(a.force[k]));
         }
         for (int k = 0; k < 3; ++k)
         {
-            b.force[k] = F(D(pull[static_cast<std::size_t>(k)]) + D(b.force[k]));
+            b.force[k] = Math::F32(D(pull[static_cast<std::size_t>(k)]) + D(b.force[k]));
         }
     }
 }
@@ -735,10 +727,10 @@ void Cloth::PushOutOfTheSpheres(const ClothBody& body)
             for (ClothParticle& particle : m_particles)
             {
                 // 0x4547f0: z with an unrounded factor.
-                float dx = F(D(particle.position.x) - D(sphere.world.x));
-                float dy = F(D(particle.position.y) - D(sphere.world.y));
+                float dx = Math::F32(D(particle.position.x) - D(sphere.world.x));
+                float dy = Math::F32(D(particle.position.y) - D(sphere.world.y));
                 const double exactZ = D(particle.position.z) - D(sphere.world.z);
-                float dz = F(exactZ);
+                float dz = Math::F32(exactZ);
                 double distance = std::sqrt((exactZ * D(dz) + D(dy) * D(dy)) + D(dx) * D(dx));
                 if (distance < D(Hundredth))
                 {
@@ -750,10 +742,10 @@ void Cloth::PushOutOfTheSpheres(const ClothBody& body)
                 if (distance < D(sphere.radius))
                 {
                     const double k = (D(sphere.radius) - distance) / distance;
-                    const glm::vec3 push{F(k * D(dx)), F(k * D(dy)), F(k * D(dz))};
+                    const glm::vec3 push{Math::F32(k * D(dx)), Math::F32(k * D(dy)), Math::F32(k * D(dz))};
                     for (int m = 0; m < 3; ++m)
                     {
-                        particle.correction[m] = F(D(push[m]) + D(particle.correction[m]));
+                        particle.correction[m] = Math::F32(D(push[m]) + D(particle.correction[m]));
                     }
                     ++particle.corrections;
                 }
@@ -778,11 +770,13 @@ void Cloth::RelaxTheSprings()
         ClothParticle& b = m_particles[static_cast<std::size_t>(spring.b)];
         const Separation separation = ClampedDistance(a, b);
         const double k = ((separation.length - D(spring.rest)) * D(Half)) / separation.length;
-        const float dx = F(k * D(separation.delta.x));
-        const float dy = F(k * D(separation.delta.y));
+        const float dx = Math::F32(k * D(separation.delta.x));
+        const float dy = Math::F32(k * D(separation.delta.y));
         const double dz = k * D(separation.delta.z);
-        a.correction = {F(D(a.correction.x) - D(dx)), F(D(a.correction.y) - D(dy)), F(D(a.correction.z) - dz)};
-        b.correction = {F(D(dx) + D(b.correction.x)), F(D(dy) + D(b.correction.y)), F(dz + D(b.correction.z))};
+        a.correction = {Math::F32(D(a.correction.x) - D(dx)), Math::F32(D(a.correction.y) - D(dy)),
+                        Math::F32(D(a.correction.z) - dz)};
+        b.correction = {Math::F32(D(dx) + D(b.correction.x)), Math::F32(D(dy) + D(b.correction.y)),
+                        Math::F32(dz + D(b.correction.z))};
         ++a.corrections;
         ++b.corrections;
     }
@@ -828,10 +822,11 @@ bool Cloth::Constrain(const ClothBody& body)
         {
             continue;
         }
-        const float dx = F(k * D(separation.delta.x));
-        const float dy = F(k * D(separation.delta.y));
+        const float dx = Math::F32(k * D(separation.delta.x));
+        const float dy = Math::F32(k * D(separation.delta.y));
         const double dz = k * D(separation.delta.z);
-        below.position = {F(D(below.position.x) - D(dx)), F(D(below.position.y) - D(dy)), F(D(below.position.z) - dz)};
+        below.position = {Math::F32(D(below.position.x) - D(dx)), Math::F32(D(below.position.y) - D(dy)),
+                          Math::F32(D(below.position.z) - dz)};
     }
     return true;
 }
@@ -856,8 +851,8 @@ std::vector<ClothCorner> Cloth::Corners(bool front) const
                 const double v = static_cast<double>(row) / static_cast<double>(m_rows - 1);
                 corners.push_back(
                     ClothCorner{.particle = m_columns * row + column,
-                                .uv = {F(static_cast<double>(column) / static_cast<double>(m_columns - 1)),
-                                       D(LastRow) < v ? LastRow : F(v)}});
+                                .uv = {Math::F32(static_cast<double>(column) / static_cast<double>(m_columns - 1)),
+                                       D(LastRow) < v ? LastRow : Math::F32(v)}});
             }
         }
     }
@@ -866,7 +861,7 @@ std::vector<ClothCorner> Cloth::Corners(bool front) const
 
 float Cloth::GlowAt(float worldTime)
 {
-    return F(Math::RoundedSin(D(worldTime) * D(Thousandth)) * D(Tenth) + D(GlowBase));
+    return Math::F32(Math::RoundedSin(D(worldTime) * D(Thousandth)) * D(Tenth) + D(GlowBase));
 }
 
 std::vector<ClothFlare> Cloth::Flares(float glow) const
@@ -879,8 +874,8 @@ std::vector<ClothFlare> Cloth::Flares(float glow) const
         {
             flares.push_back(ClothFlare{
                 .position = m_particles[k].position,
-                .scale = F(static_cast<double>(i) * D(Fifth) + D(GlowBase)),
-                .light = F(static_cast<double>(m_columns - i) * D(glow) * D(Fifth)),
+                .scale = Math::F32(static_cast<double>(i) * D(Fifth) + D(GlowBase)),
+                .light = Math::F32(static_cast<double>(m_columns - i) * D(glow) * D(Fifth)),
             });
             ++k;
         }

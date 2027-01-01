@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/BufferOffset.h"
 #include "Render/Gl/GlErrors.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/Shaders.h"
@@ -35,12 +36,6 @@ static_assert(offsetof(SkinnedCorner, positionBone) == offsetof(SkinnedCorner, p
 static_assert(offsetof(SkinnedCorner, normalBone) == offsetof(SkinnedCorner, normal) + sizeof(glm::vec3));
 constexpr GLint VectorAndBoneFloats = 4;
 constexpr GLint UvFloats = 2;
-
-// glVertexAttribPointer takes the offset inside the VBO as a pointer.
-const void* BufferOffset(std::size_t bytes)
-{
-    return reinterpret_cast<const void*>(bytes);
-}
 
 void DescribeCorners(const Platform::Sdl::GlFunctions& gl)
 {

@@ -4,6 +4,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/KitColors.h"
@@ -80,8 +81,8 @@ OldRowBand FillTheRowBand(const OldWindowDrawContext& context, const OldList& li
     band.kind = RowKindOf(list, row, focusedList);
     if (!band.kind.empty())
     {
-        band.left = OldDraw::ToFloat(list.base.x);
-        band.top = OldDraw::ToFloat(ListRowY(list, size, row) - ChosenBandRise);
+        band.left = Math::F32(list.base.x);
+        band.top = Math::F32(ListRowY(list, size, row) - ChosenBandRise);
         band.width = F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0);
         context.textColors.text = Ui::KitColors::Black;
     }
@@ -119,12 +120,13 @@ OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContex
     const Core::PixelSize screen = context.screen;
     const std::int32_t top = base.y + (pressed ? 2 : 1);
     const std::int32_t left = base.x + (pressed ? 1 : 0);
-    shown.labelTop = OldDraw::Truncate(
-        (static_cast<double>(base.height) - static_cast<double>(extent.height) / OldDraw::RatioY(screen) + Half) *
+    shown.labelTop = Math::Truncate(
+        (static_cast<double>(base.height) - static_cast<double>(extent.height) / Render::RatioYOrOne(screen) + Half) *
             Half +
         static_cast<double>(top));
-    shown.labelLeft = OldDraw::Truncate(
-        (static_cast<double>(base.width) - static_cast<double>(extent.width) / OldDraw::RatioX(screen) + Half) * Half +
+    shown.labelLeft = Math::Truncate(
+        (static_cast<double>(base.width) - static_cast<double>(extent.width) / Render::RatioXOrOne(screen) + Half) *
+            Half +
         static_cast<double>(left));
     return shown;
 }
@@ -145,8 +147,8 @@ EditBarView FillTheEditBar(OldEdit& edit, std::int32_t lineCount, const OldWindo
     const double lines = static_cast<double>(lineCount);
     const auto shown = static_cast<float>(static_cast<double>(edit.visibleLines) / lines);
     edit.barWidth = EditBarWidth;
-    edit.barTop = OldDraw::ToFloat(base.y + EditBarEnd);
-    edit.barBottom = OldDraw::ToFloat(base.y + base.height - EditBarEnd);
+    edit.barTop = Math::F32(base.y + EditBarEnd);
+    edit.barBottom = Math::F32(base.y + base.height - EditBarEnd);
     const double track = static_cast<double>(edit.barBottom) - static_cast<double>(edit.barTop);
     edit.thumbHeight = F32(track * std::min(static_cast<double>(shown), 1.0));
     edit.thumbY = F32(static_cast<double>(edit.barTop) + track * std::min(position / lines, 1.0));

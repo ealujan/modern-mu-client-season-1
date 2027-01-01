@@ -6,6 +6,7 @@
 #include "Actors/Drawing/CharacterDrawHooks.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Kernel/CharacterAppearance.h"
@@ -24,6 +25,7 @@
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/StepTime.h"
 #include "Actors/ActorPickingBox.h"
@@ -138,26 +140,12 @@ float BoneScaleOf(PoseMode mode)
 using Math::D;
 using Math::F32;
 
-bool Within(std::uint16_t value, std::uint16_t first, std::uint16_t last)
-{
-    return value >= first && value <= last;
-}
-
-template <std::size_t N> bool OneOf(std::uint16_t value, const std::array<std::uint16_t, N>& values)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
-Result Cut(std::string_view address, std::string_view what, std::uint16_t type)
-{
-    return Core::Unexpected(std::format("{}: {} (el tipo {:#x}) no está portado", address, what, type));
-}
-
 // 0x50bd05..0x50bd7e: the fourth argument of 0x602e90, the +0x376 if it is in the list and 0 otherwise.
 std::uint16_t SpecialOf(std::uint16_t monster)
 {
     constexpr std::array<std::uint16_t, 6> Listed{0x43, 0x4a, 0x4b, 0x87, 0x88, 0x89};
-    if (OneOf(monster, Listed) || Within(monster, 0x12c, 0x12f) || Within(monster, 0x13a, 0x13f))
+    if (Core::IsOneOf(monster, Listed) || Core::IsWithin(monster, 0x12c, 0x12f) ||
+        Core::IsWithin(monster, 0x13a, 0x13f))
         return monster;
     return 0;
 }
@@ -458,7 +446,7 @@ bool DecorationsPassOverTheBody(std::uint16_t monster)
 {
     constexpr std::uint16_t Phoenix = 0x4d;
     constexpr std::array<std::uint16_t, 2> Chains{0x49, 0x4b};
-    return monster == Phoenix || MonsterShines(monster) || OneOf(monster, Chains);
+    return monster == Phoenix || MonsterShines(monster) || Core::IsOneOf(monster, Chains);
 }
 
 // Whether the body goes as skinned draws: not when a cloth writes over its meshes, a decoration draws over them again
@@ -780,7 +768,7 @@ Result DrawTheShines(MonsterFrame& frame)
     if (monster == 0x87)
         return DrawTheShinePass(frame, model, 0x140, 1.0f, OwnTexture);
     const float factor = monster == 0x3b ? 0.5f : 1.0f;
-    if (monster == 0x2b || Within(monster, 0x4e, 0x53))
+    if (monster == 0x2b || Core::IsWithin(monster, 0x4e, 0x53))
     {
         if (auto first = DrawTheShinePass(frame, model, Shiny, factor, OwnTexture); !first.HasValue())
             return first;
@@ -1091,7 +1079,7 @@ Result DrawTheDecorations(MonsterFrame& frame)
         return DrawTheShines(frame);
     if (monster == 0x2a)
         return HangTheCarriedModels(frame);
-    if (Within(monster, 0x84, 0x86))
+    if (Core::IsWithin(monster, 0x84, 0x86))
         return HangTheStatueWeapon(frame);
     if (monster == 0x49 || monster == 0x4b)
         return DrawTheChainsOf0x49And0x4b(frame);
@@ -1103,7 +1091,7 @@ Result DrawTheShadow(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
     constexpr std::array<std::uint16_t, 7> Unshadowed{0x19, 0x16, 0x2a, 0xf2, 0x3b, 0x3f, 0x98};
-    if (actor.kind == UnwalledKind || OneOf(actor.word376, Unshadowed) || frame.map == NoShadowMap ||
+    if (actor.kind == UnwalledKind || Core::IsOneOf(actor.word376, Unshadowed) || frame.map == NoShadowMap ||
         actor.alpha < ShadowAlpha)
         return {};
     // 0x50be15..0x50be52: in Blood Castle, with +0x1a1 and dying, the z drops to the terrain's (also with NaN).
@@ -1116,7 +1104,7 @@ Result DrawTheShadow(MonsterFrame& frame)
         actor.dword58 = 2;
     // 0x50be6e..0x50beb6: no shadow for 0x18e, 0x18f and 0xa8 to 0xac; the others, 0x60cf70(object, type, ...) with
     // +0x98 at 1.
-    if (actor.type != 0x18e && actor.type != 0x18f && !Within(actor.type, 0xa8, 0xac))
+    if (actor.type != 0x18e && actor.type != 0x18f && !Core::IsWithin(actor.type, 0xa8, 0xac))
     {
         // 0x60cfe8..0x60d015: before 0x60b3d0 and without looking at its guards, the scale (+0xc → +0x68, the
         // character's, the same 0x5ffdf0 copied) and the position already on the floor (+0x10..+0x18 → +0x6c..+0x74) go
@@ -1404,7 +1392,7 @@ Core::Expected<bool, std::string> DrawTheModelCase(MonsterFrame& frame)
     const std::uint16_t type = frame.actor.type;
     constexpr std::array<std::uint16_t, 11> Cased{0x152, 0x170, 0x186, 0x177, 0x174, 0x176,
                                                   0x173, 0x1d8, 0x1f2, 0x1d9, 0x16e};
-    if (!OneOf(type, Cased))
+    if (!Core::IsOneOf(type, Cased))
         return false;
     if (type == 0x16e)
     {
@@ -1502,7 +1490,7 @@ Result RaiseTheMonsterGuildMark(MonsterFrame& frame)
         return {};
     if (frame.pass.particles == nullptr)
         return Core::Unexpected<std::string>("0x510f4d: el efecto 0x140 pide las partículas del frame");
-    const glm::vec3 point = Effects::ActorBonePoint(actor, Effects::GuildMarkBone, glm::vec3(0.0f), frame.world);
+    const glm::vec3 point = Kernel::PublishedBonePoint(actor, Effects::GuildMarkBone, glm::vec3(0.0f), frame.world);
     if (auto raised = Effects::RaiseTheGuildMark(actor, point, frame.world.Map().effects, *frame.pass.particles,
                                                  frame.random, frame.worldClock);
         !raised.HasValue())
@@ -1580,7 +1568,7 @@ Result DrawTheLitParts(MonsterFrame& frame)
 bool MonsterShines(std::uint16_t monster)
 {
     constexpr std::array<std::uint16_t, 8> Shining{0x26, 0x2b, 0x34, 0x3b, 0x43, 0x35, 0x36, 0x87};
-    return OneOf(monster, Shining) || Within(monster, 0x4e, 0x53);
+    return Core::IsOneOf(monster, Shining) || Core::IsWithin(monster, 0x4e, 0x53);
 }
 
 Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, const Models::IModelLibrary& models,

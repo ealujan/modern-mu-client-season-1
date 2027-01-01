@@ -42,10 +42,6 @@ namespace Client::Fauna
 {
 namespace
 {
-std::error_code Unsupported()
-{
-    return std::make_error_code(std::errc::function_not_supported);
-}
 FaunaObject& Object(Fauna::BirdRecord bird)
 {
     // BirdRecord was produced with as_writable_bytes from the same live, aligned object.
@@ -90,7 +86,8 @@ public:
     }
     std::error_code PrefixEffect(const glm::vec3& position) override
     {
-        return m_context.effects.lightning ? m_context.effects.lightning(position) : Unsupported();
+        return m_context.effects.lightning ? m_context.effects.lightning(position)
+                                           : std::make_error_code(std::errc::function_not_supported);
     }
     std::error_code PrefixLight(float x, float y) override
     {
@@ -112,8 +109,9 @@ public:
     {
         if (m_context.effects.prepare)
             return m_context.effects.prepare(0x1f);
-        return m_context.models.SkeletonOf(Tables::ModelIdOf(Assets::Monster32Model)) != nullptr ? std::error_code{}
-                                                                                                 : Unsupported();
+        return m_context.models.SkeletonOf(Tables::ModelIdOf(Assets::Monster32Model)) != nullptr
+                   ? std::error_code{}
+                   : std::make_error_code(std::errc::function_not_supported);
     }
     Fauna::BirdCallResult Call(Fauna::BirdHandler handler, Fauna::BirdRecord bird, std::int32_t index) override
     {
@@ -187,7 +185,7 @@ public:
     Core::Expected<std::uint32_t, std::error_code> CreateEffect(const Kernel::JointRequest& request) override
     {
         if (!m_context.effects.effect)
-            return Core::Unexpected(Unsupported());
+            return Core::Unexpected(std::make_error_code(std::errc::function_not_supported));
         return m_context.effects.effect(request);
     }
     Core::Expected<double, std::error_code> Height(float x, float y) override

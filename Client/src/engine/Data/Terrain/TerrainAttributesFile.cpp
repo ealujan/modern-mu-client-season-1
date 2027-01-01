@@ -5,6 +5,7 @@
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Data/Terrain/TerrainAttributesHeader.h"
 #include "Data/Terrain/TerrainGrid.h"
 
 #include <cstddef>
@@ -17,15 +18,8 @@ namespace Client::Data::Terrain
 {
 namespace
 {
-constexpr std::byte HeaderStart{0x00};
-constexpr std::byte HeaderEnd{0xFF};
 constexpr std::size_t ByteCell = 1;
 constexpr std::size_t WordCell = 2;
-
-bool IsTheHeader(std::span<const std::byte> plain)
-{
-    return plain[0] == HeaderStart && plain[2] == HeaderEnd && plain[3] == HeaderEnd;
-}
 
 std::size_t CellOffset(std::size_t cell, std::size_t cellSize)
 {

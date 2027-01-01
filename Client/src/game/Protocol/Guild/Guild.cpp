@@ -1,5 +1,6 @@
 #include "Protocol/Guild/Guild.h"
 
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
@@ -11,6 +12,7 @@
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -26,11 +28,6 @@ namespace Client::Protocol::Guild
 {
 namespace
 {
-constexpr Network::PacketLayout C1Layout(Network::Opcode opcode, std::size_t minimumSize, std::uint32_t address)
-{
-    return {{Network::PacketType::C1, opcode, std::nullopt}, minimumSize, address};
-}
-
 constexpr Network::PacketLayout C2Layout(Network::Opcode opcode, std::size_t minimumSize, std::uint32_t address)
 {
     return {{Network::PacketType::C2, opcode, std::nullopt}, minimumSize, address};
@@ -94,16 +91,12 @@ constexpr std::size_t ViewportUnionEntryRead = 0x11;
 // 0x4d92a2: bit 7 of the 65's high key byte is not the key's.
 constexpr std::uint8_t ViewportKeyMask = 0x7f;
 
-std::uint8_t U8At(std::span<const std::byte> bytes, std::size_t at)
-{
-    return std::to_integer<std::uint8_t>(bytes[at]);
-}
-
 std::uint32_t U32LeAt(std::span<const std::byte> bytes, std::size_t at)
 {
-    return static_cast<std::uint32_t>(U8At(bytes, at)) | static_cast<std::uint32_t>(U8At(bytes, at + 1)) << 8U |
-           static_cast<std::uint32_t>(U8At(bytes, at + 2)) << 16U |
-           static_cast<std::uint32_t>(U8At(bytes, at + 3)) << 24U;
+    return static_cast<std::uint32_t>(Core::U8At(bytes, at)) |
+           static_cast<std::uint32_t>(Core::U8At(bytes, at + 1)) << 8U |
+           static_cast<std::uint32_t>(Core::U8At(bytes, at + 2)) << 16U |
+           static_cast<std::uint32_t>(Core::U8At(bytes, at + 3)) << 24U;
 }
 
 template <std::size_t Size> void CopyTo(std::span<const std::byte> bytes, std::array<std::byte, Size>& target)
@@ -131,9 +124,9 @@ MemberEntry ReadMemberEntry(std::span<const std::byte, MemberEntrySize> bytes)
 {
     MemberEntry entry;
     CopyTo(bytes, entry.name);
-    entry.number = U8At(bytes, CharacterNameSize);
-    entry.server = U8At(bytes, CharacterNameSize + 1);
-    entry.status = U8At(bytes, CharacterNameSize + 2);
+    entry.number = Core::U8At(bytes, CharacterNameSize);
+    entry.server = Core::U8At(bytes, CharacterNameSize + 1);
+    entry.status = Core::U8At(bytes, CharacterNameSize + 2);
     return entry;
 }
 
@@ -248,7 +241,7 @@ Core::Expected<GuildPacket, Network::ProtocolError> ReadRelationshipResult(const
 
 UnionEntry ReadUnionEntry(std::span<const std::byte> bytes)
 {
-    UnionEntry entry{.byte0 = U8At(bytes, 0), .mark = MarkOf(bytes.subspan(1)), .name = {}};
+    UnionEntry entry{.byte0 = Core::U8At(bytes, 0), .mark = MarkOf(bytes.subspan(1)), .name = {}};
     CopyTo(bytes.subspan(1 + MarkBytes), entry.name);
     return entry;
 }
@@ -301,10 +294,10 @@ Core::Expected<GuildPacket, Network::ProtocolError> ReadUnionListRefresh(const N
 ViewportGuildEntry ReadViewportGuildEntry(std::span<const std::byte, ViewportGuildEntryRead> bytes)
 {
     return {.guildKey = static_cast<std::int32_t>(U32LeAt(bytes, 0)),
-            .status = U8At(bytes, 4),
-            .byte369 = U8At(bytes, 5),
-            .relation = U8At(bytes, 6),
-            .key = static_cast<std::uint16_t>((U8At(bytes, 7) & ViewportKeyMask) << 8 | U8At(bytes, 8))};
+            .status = Core::U8At(bytes, 4),
+            .byte369 = Core::U8At(bytes, 5),
+            .relation = Core::U8At(bytes, 6),
+            .key = static_cast<std::uint16_t>((Core::U8At(bytes, 7) & ViewportKeyMask) << 8 | Core::U8At(bytes, 8))};
 }
 
 Core::Expected<GuildPacket, Network::ProtocolError> ReadViewportGuild(const Network::Packet& packet)
@@ -323,9 +316,9 @@ ViewportUnionEntry ReadViewportUnionEntry(std::span<const std::byte, ViewportUni
     constexpr std::size_t GuildKeyOffset = 4;
     constexpr std::size_t RelationOffset = 8;
     constexpr std::size_t UnionNameOffset = 9;
-    ViewportUnionEntry entry{.key = static_cast<std::uint16_t>(U8At(bytes, 0) << 8 | U8At(bytes, 1)),
+    ViewportUnionEntry entry{.key = static_cast<std::uint16_t>(Core::U8At(bytes, 0) << 8 | Core::U8At(bytes, 1)),
                              .guildKey = static_cast<std::int32_t>(U32LeAt(bytes, GuildKeyOffset)),
-                             .relation = U8At(bytes, RelationOffset),
+                             .relation = Core::U8At(bytes, RelationOffset),
                              .unionName = {}};
     CopyTo(bytes.subspan(UnionNameOffset), entry.unionName);
     return entry;

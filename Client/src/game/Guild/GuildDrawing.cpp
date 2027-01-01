@@ -2,6 +2,7 @@
 
 #include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
@@ -109,25 +110,13 @@ constexpr std::array<std::size_t, GuildPositionsButtonCount> PositionsButtonText
 using Math::F32;
 using Math::Truncate;
 
-template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
-{
-    const auto end = std::ranges::find(name, '\0');
-    return {name.data(), static_cast<std::size_t>(end - name.begin())};
-}
-
-Core::Expected<std::string_view, std::string> PositionsTextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                              std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival. With none, nothing: the original drew entry 0's, the
 // first guild that the client saw (Q-C1285, fixed).
 std::optional<std::int32_t> MarkOf(const GuildState& guild, std::string_view rival)
 {
     for (std::size_t index = 0; index < RivalSearched; ++index)
     {
-        if (NameOf(guild.table[index].guildName) == rival)
+        if (Core::UpToNul(guild.table[index].guildName) == rival)
             return static_cast<std::int32_t>(index);
     }
     return std::nullopt;
@@ -170,7 +159,7 @@ Core::Expected<void, std::string> FillTheGuildWarScore(Ui::GameHudContext& conte
                                                        WarScoreView& view)
 {
     Kernel::WorldState& world = context.world;
-    const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
+    const auto heroGuild = Kernel::GuildIndexOf(world.Hero());
     if (guild.warOn == 0 || heroGuild == Kernel::NoGuildIndex)
         return {};
     if (context.guildMarks == nullptr)
@@ -184,11 +173,11 @@ Core::Expected<void, std::string> FillTheGuildWarScore(Ui::GameHudContext& conte
     const bool team = guild.warTeam != 0;
     if (auto ours =
             FillTheSide(context, guild, heroGuild, std::format("{}", scores.ours),
-                        NameOf(guild.table[static_cast<std::size_t>(heroGuild)].guildName), team, view.sides[0]);
+                        Core::UpToNul(guild.table[static_cast<std::size_t>(heroGuild)].guildName), team, view.sides[0]);
         !ours.HasValue())
         return ours;
-    return FillTheSide(context, guild, MarkOf(guild, NameOf(guild.rival)), std::format("{}", scores.theirs),
-                       NameOf(guild.rival), !team, view.sides[1]);
+    return FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(guild.rival)), std::format("{}", scores.theirs),
+                       Core::UpToNul(guild.rival), !team, view.sides[1]);
 }
 
 // 0x5a7a01..0x5a7cbd: the received names look up their marks in the current table, even without a war.
@@ -205,12 +194,13 @@ Core::Expected<void, std::string> FillTheSoccerScore(Ui::GameHudContext& context
     view.soccerExactLeft = WarLeftOf(panels);
     view.soccerLeft = static_cast<std::int32_t>(view.soccerExactLeft);
     SelectFont(context, FontKind::Bold);
-    if (auto first = FillTheSide(context, guild, MarkOf(guild, NameOf(soccer.firstName)),
-                                 std::format("{}", scores.ours), NameOf(soccer.firstName), false, view.soccer[0]);
+    if (auto first =
+            FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(soccer.firstName)), std::format("{}", scores.ours),
+                        Core::UpToNul(soccer.firstName), false, view.soccer[0]);
         !first.HasValue())
         return first;
-    return FillTheSide(context, guild, MarkOf(guild, NameOf(soccer.secondName)), std::format("{}", scores.theirs),
-                       NameOf(soccer.secondName), true, view.soccer[1]);
+    return FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(soccer.secondName)),
+                       std::format("{}", scores.theirs), Core::UpToNul(soccer.secondName), true, view.soccer[1]);
 }
 
 } // namespace
@@ -264,20 +254,21 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
                                                         GuildPositionsView& view)
 {
     const std::int32_t box = BoxOfWidth(context, PositionsTextBox);
-    auto assistant = PositionsTextOf(context, AssistantText, "0x64f25c");
+    auto assistant = Ui::TextOrError(context.texts, AssistantText, "0x64f25c");
     if (!assistant.HasValue())
         return Core::Unexpected(std::move(assistant).Error());
     view.texts[0] = Ui::WindowDrawing::CenteredText(context, assistant.Value(), box);
-    auto battleMaster = PositionsTextOf(context, BattleMasterText, "0x64f2d9");
+    auto battleMaster = Ui::TextOrError(context.texts, BattleMasterText, "0x64f2d9");
     if (!battleMaster.HasValue())
         return Core::Unexpected(std::move(battleMaster).Error());
     view.texts[1] = Ui::WindowDrawing::CenteredText(context, battleMaster.Value(), box);
     // 0x64f2e8..0x64f310: sprintf with 1314, the name from 0x7d535a8 and the position (1301 with 0x40, otherwise 1302).
-    auto question = PositionsTextOf(context, PositionsQuestionText, "0x64f30a");
+    auto question = Ui::TextOrError(context.texts, PositionsQuestionText, "0x64f30a");
     if (!question.HasValue())
         return Core::Unexpected(std::move(question).Error());
-    auto position = PositionsTextOf(
-        context, guild.positions.choice == AssistantChoice ? AssistantNameText : BattleMasterNameText, "0x64f2f3");
+    auto position = Ui::TextOrError(
+        context.texts, guild.positions.choice == AssistantChoice ? AssistantNameText : BattleMasterNameText,
+        "0x64f2f3");
     if (!position.HasValue())
         return Core::Unexpected(std::move(position).Error());
     view.texts[2] = Ui::WindowDrawing::CenteredText(
@@ -286,7 +277,7 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
                      std::string_view(Kernel::ShownName(guild.chosenName, context.world.Encodings().server)),
                      position.Value()),
         box);
-    auto hint = PositionsTextOf(context, PositionsHintText, "0x64f36d");
+    auto hint = Ui::TextOrError(context.texts, PositionsHintText, "0x64f36d");
     if (!hint.HasValue())
         return Core::Unexpected(std::move(hint).Error());
     view.texts[3] = Ui::WindowDrawing::CenteredText(context, hint.Value(), box);
@@ -309,7 +300,7 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     {
         Ui::OldButton& button = positions.buttons[index];
         // Read on each draw, because the language may have changed.
-        auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
+        auto label = Ui::TextOrError(context.texts, PositionsButtonTexts[index], "0x64f5f7");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
         button.label = std::string(label.Value());

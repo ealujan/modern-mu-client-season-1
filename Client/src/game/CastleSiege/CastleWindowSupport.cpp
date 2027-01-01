@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 
 #include "Tables/ItemCode.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "CastleSiege/CastleReceiveContext.h"
 #include "Crt/CrtRandom.h"
@@ -35,7 +36,7 @@ Core::Expected<std::string, std::string> Text(const Tables::TextTable* texts, st
     const auto text = Ui::TextAt(texts, TextId(address));
     if (!text)
         return Core::Unexpected("el texto " + std::to_string(TextId(address)) + " del castillo no está en Text.bmd");
-    return std::string(text->substr(0, text->find('\0')));
+    return std::string(Core::UpToNul(*text));
 }
 
 Core::Expected<void, std::string> Send(const Ui::GameUiContext& context, Protocol::Outgoing packet)
@@ -89,13 +90,6 @@ Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const C
         answerer = [&world, &send, answer](Ui::PanelDialogOwner owner, std::uint32_t reason)
         { return answer(world, send, owner, reason); };
     return Ui::CancelThePanelDialog(world.Panels().delegated.panelDialog, answerer);
-}
-
-void ConsumeClick(Kernel::WorldState& world)
-{
-    world.Mouse().pendingClick = false;
-    world.Mouse().updateTime = 0;
-    world.Mouse().updateTimeMax = 6;
 }
 
 // 0x64b400, through 0x64b700.

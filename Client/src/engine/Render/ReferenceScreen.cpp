@@ -38,4 +38,14 @@ float RatioY(Core::PixelSize screen)
 {
     return Scale(1.0f, screen.height, InverseOfReferenceHeight);
 }
+
+double RatioXOrOne(Core::PixelSize screen)
+{
+    return screen.width > 0 ? static_cast<double>(RatioX(screen)) : 1.0;
+}
+
+double RatioYOrOne(Core::PixelSize screen)
+{
+    return screen.height > 0 ? static_cast<double>(RatioY(screen)) : 1.0;
+}
 } // namespace Client::Render

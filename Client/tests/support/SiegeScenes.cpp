@@ -14,7 +14,7 @@
 #include "support/RecordedBytes.h"
 #include "support/SiegeScenes.h"
 
-#include "Gui/PartyWindows.h"
+#include "Gui/ViewFields.h"
 #include "Ui/HelpView.h"
 
 #include "Audio/SoundId.h"

@@ -1,5 +1,6 @@
 #include "Protocol/Chat/ChatSend.h"
 
+#include "Core/CStrings.h"
 #include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/PacketWriter.h"
@@ -19,7 +20,7 @@ namespace
 // The text as the original copies it: ChatTextBytes of it, with the '\0' if it fits.
 Outgoing WriteSaid(Network::Opcode opcode, std::span<const std::byte, ChatNameSize> name, std::string_view text)
 {
-    std::string said(text.substr(0, text.find('\0')));
+    std::string said(Core::UpToNul(text));
     said.push_back('\0');
     said.resize(ChatTextBytes(text));
     return Xor32C1(Network::PacketWriter::C1(opcode).PutBytes(name).PutBytes(std::as_bytes(std::span(said))));

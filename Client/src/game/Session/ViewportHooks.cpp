@@ -80,7 +80,7 @@ Core::Expected<void, std::string> ViewportHooks::RefreshTheSiegePanel() const
 
 std::uint8_t ViewportHooks::PublishedHeroClass() const
 {
-    return Actors::PublishedHero(m_resources).characterClass;
+    return m_resources.world.Hero().characterClass;
 }
 
 Core::Expected<std::size_t, std::string> ViewportHooks::CreateMonster(std::int32_t type, std::uint8_t x, std::uint8_t y,
@@ -107,7 +107,7 @@ Core::Expected<void, std::string> ViewportHooks::CreateTheMagicCircle(Kernel::Ac
 
 Core::Expected<void, std::string> ViewportHooks::DressThePublishedHero() const
 {
-    return Actors::DressTransitionHero(Actors::PublishedHero(m_resources), m_resources);
+    return Actors::DressTransitionHero(m_resources.world.Hero(), m_resources);
 }
 
 Core::Expected<void, std::string> ViewportHooks::SetTheCastleGateState(Kernel::ActorState& actor, bool open) const

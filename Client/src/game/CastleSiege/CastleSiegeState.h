@@ -18,6 +18,7 @@
 #include <deque>
 #include <optional>
 #include <span>
+#include <string_view>
 
 // What the castle packets keep outside the battle (CL9 milestone 12; 04 § «Castle Siege, las ventanas del castillo»):
 // the .bss zone 0x7d5c504..0x7d5c658 that B3 and B2 05..10 fill, the packet fields of the registration window
@@ -225,4 +226,11 @@ struct CastleSiegeState
     const CastlePorts* windowPorts = nullptr;
     std::array<Ui::OpenWindowZones, 3> windowZones{};
 };
+
+// The layer's zone as its document last laid it out, or the original's box.
+[[nodiscard]] inline Ui::Rect SiegeZone(const CastleSiegeState& castle, SiegeLayer layer, std::string_view zone,
+                                        Ui::Rect original, int index = -1)
+{
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(layer)), zone, index, original);
+}
 } // namespace Client::CastleSiege

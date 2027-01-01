@@ -24,6 +24,7 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
+#include "Math/WrappedIntegers.h"
 #include "Kernel/ItemState.h"
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
@@ -184,11 +185,6 @@ Core::Expected<void, std::string> Checked(const TooltipWriter& lines)
 std::uint32_t StatOf(std::uint16_t base, std::uint16_t items)
 {
     return static_cast<std::uint16_t>(base + items);
-}
-
-std::int32_t Wrapped(std::uint32_t value)
-{
-    return static_cast<std::int32_t>(value);
 }
 
 // Without opening the entry's access.
@@ -388,14 +384,14 @@ Core::Expected<void, std::string> WriteTheStatDamage(SkillFrame& frame)
     const std::uint32_t energy = frame.energy;
     std::int32_t damage = frame.damageMin;
     if (frame.heroClass == CharacterClass::DarkKnight || frame.heroClass == CharacterClass::MagicGladiator)
-        damage = Wrapped(strength / 3 + agility / 5 + vitality / 5 + energy / 7 + added);
+        damage = Math::Wrapped(strength / 3 + agility / 5 + vitality / 5 + energy / 7 + added);
     else if (frame.heroClass == CharacterClass::DarkWizard)
-        damage = Wrapped(strength / 5 + agility / 5 + vitality / 7 + energy / 3 + added);
+        damage = Math::Wrapped(strength / 5 + agility / 5 + vitality / 7 + energy / 3 + added);
     else if (frame.heroClass == CharacterClass::Elf)
-        damage = Wrapped(strength / 5 + agility / 3 + vitality / 7 + energy / 5 + added);
+        damage = Math::Wrapped(strength / 5 + agility / 3 + vitality / 7 + energy / 5 + added);
     else if (frame.heroClass == CharacterClass::DarkLord)
-        damage = Wrapped(strength / 5 + agility / 5 + vitality / 7 + energy / 3 + frame.leadership / 3 + added);
-    const std::int32_t maximum = Wrapped(static_cast<std::uint32_t>(damage) + StatDamageSpread);
+        damage = Math::Wrapped(strength / 5 + agility / 5 + vitality / 7 + energy / 3 + frame.leadership / 3 + added);
+    const std::int32_t maximum = Math::Wrapped(static_cast<std::uint32_t>(damage) + StatDamageSpread);
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b97cc");
     lines.Line(TooltipWhite, SkillDamageText, damage, maximum);
@@ -604,8 +600,8 @@ Core::Expected<void, std::string> WriteTheSkill(Ui::GameHudContext& context, Too
         .energy = StatOf(own.energy, own.word30),
         .leadership = StatOf(own.leadership, own.word36),
         .magic = magic.Value(),
-        .damageMin = Wrapped(static_cast<std::uint32_t>(damage.Value().min) + attack.min),
-        .damageMax = Wrapped(static_cast<std::uint32_t>(damage.Value().max) + attack.max),
+        .damageMin = Math::Wrapped(static_cast<std::uint32_t>(damage.Value().min) + attack.min),
+        .damageMax = Math::Wrapped(static_cast<std::uint32_t>(damage.Value().max) + attack.max),
         .entry = entry.Value(),
     };
     using Part = Core::Expected<void, std::string> (*)(SkillFrame&);

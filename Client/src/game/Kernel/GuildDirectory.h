@@ -1,6 +1,8 @@
 #pragma once
 
-#include <algorithm>
+#include "Core/CStrings.h"
+#include "Kernel/ActorState.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +24,12 @@ inline constexpr std::size_t GuildMemberSlots = 80;
 // guild being created).
 inline constexpr std::int16_t NoGuildIndex = -1;
 inline constexpr std::int16_t CreatingGuildIndex = 1999;
+
+// +0x1f2, signed: the entry of the actor's guild, or NoGuildIndex.
+[[nodiscard]] inline std::int16_t GuildIndexOf(const ActorState& actor)
+{
+    return static_cast<std::int16_t>(actor.word1f2);
+}
 
 // A 0x58-byte entry of 0x787aa48.
 struct GuildTableEntry
@@ -119,7 +127,7 @@ inline void ResetTheGuildTable(GuildDirectory& guild)
 // A table name up to the first 0, as strcmp and sprintf read it.
 template <std::size_t Size> [[nodiscard]] std::string_view GuildTextOf(const std::array<char, Size>& text)
 {
-    return {text.data(), static_cast<std::size_t>(std::ranges::find(text, '\0') - text.begin())};
+    return Core::UpToNul(text);
 }
 
 // The guild (+0xd) of entry `index` as strcmp and sprintf read it: −1 gives the empty name. Outside the table, nullopt

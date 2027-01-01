@@ -1,5 +1,6 @@
 #include "Kernel/PartyMembers.h"
 
+#include "Core/CStrings.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PartySlot.h"
 #include "Kernel/WorldState.h"
@@ -12,17 +13,6 @@
 
 namespace Client::Kernel
 {
-namespace
-{
-// A name up to its first 0: ten bytes at +0x1d9 (with +0x1e3 at 0, set by the 0x12 and the F3 03; *inferred*) or the
-// slot's eleven, with the 0 at +0xa.
-std::string_view NameView(std::span<const std::byte> name)
-{
-    const auto end = std::ranges::find(name, std::byte{0});
-    return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
-}
-} // namespace
-
 std::size_t PartyMemberCount(const WorldState& world)
 {
     return static_cast<std::size_t>(std::clamp<std::int32_t>(world.Hud().partyCount, 0, PartySlots));
@@ -35,11 +25,12 @@ std::span<const PartySlot> PartyMembers(const WorldState& world)
 
 bool IsInTheParty(std::span<const PartySlot> members, const ActorState& actor)
 {
-    const std::string_view name = NameView(actor.name);
+    // A name of ten letters ends at +0x1e3 and at the slot's +0xa, both 0 (*inferred*).
+    const std::string_view name = Core::UpToNul(actor.name);
     return std::ranges::any_of(members,
                                [name](const PartySlot& slot)
                                {
-                                   const std::string_view member = NameView(slot.name);
+                                   const std::string_view member = Core::UpToNul(slot.name);
                                    return name.empty() ? member.empty() : member.starts_with(name);
                                });
 }
@@ -47,14 +38,14 @@ bool IsInTheParty(std::span<const PartySlot> members, const ActorState& actor)
 void MatchThePartyMembers(WorldState& world, std::size_t index)
 {
     const ActorState& actor = world.Actors()[index];
-    const std::string_view name = NameView(actor.name);
+    const std::string_view name = Core::UpToNul(actor.name);
     for (std::size_t at = 0; at < PartyMemberCount(world); ++at)
     {
         PartySlot& slot = world.Party().slots[at];
         if (slot.actorIndex != PartyMemberNotSearched)
             continue;
         slot.actorFlags = 0;
-        if (NameView(slot.name) != name)
+        if (Core::UpToNul(slot.name) != name)
             continue;
         slot.actorIndex = static_cast<std::int32_t>(index);
         slot.actorFlags = actor.flags78;
@@ -64,14 +55,14 @@ void MatchThePartyMembers(WorldState& world, std::size_t index)
 
 void MarkTheMissingMembers(WorldState& world)
 {
-    const std::string_view hero = NameView(world.Hero().name);
+    const std::string_view hero = Core::UpToNul(world.Hero().name);
     for (std::size_t at = 0; at < PartyMemberCount(world); ++at)
     {
         PartySlot& slot = world.Party().slots[at];
         if (slot.actorIndex >= 0)
             continue;
         slot.actorFlags = 0;
-        slot.actorIndex = NameView(slot.name) != hero ? PartyMemberNotInView : PartyMemberIsTheHero;
+        slot.actorIndex = Core::UpToNul(slot.name) != hero ? PartyMemberNotInView : PartyMemberIsTheHero;
     }
 }
 } // namespace Client::Kernel

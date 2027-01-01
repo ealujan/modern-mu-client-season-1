@@ -80,18 +80,7 @@ constexpr std::size_t SoulName = 1807;
 constexpr std::int32_t JewelsPerLevel = 10;
 constexpr std::size_t RowRoom = 300;
 
-// _ftol (0x69fd3c): truncates toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
-
 using Math::F32;
-
-float F32(std::int32_t value)
-{
-    return static_cast<float>(value);
-}
 
 std::int32_t Count(const ChaosMix::JewelBundleList& list)
 {
@@ -241,15 +230,16 @@ void PressTheBar(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& li
     if (list.shownRows > Count(list))
         return;
     const std::int32_t barX = list.x + inset - TrackInset + list.width;
-    const std::int32_t thumbWidth = Truncate(list.thumbWidth);
-    if (in(barX, Truncate(list.thumbY), thumbWidth, Truncate(list.thumbHeight)))
+    const std::int32_t thumbWidth = Math::Truncate(list.thumbWidth);
+    if (in(barX, Math::Truncate(list.thumbY), thumbWidth, Math::Truncate(list.thumbHeight)))
         return;
-    if (in(barX, Truncate(list.barTop), thumbWidth,
-           Truncate(static_cast<double>(list.thumbY) - static_cast<double>(list.barTop))))
+    if (in(barX, Math::Truncate(list.barTop), thumbWidth,
+           Math::Truncate(static_cast<double>(list.thumbY) - static_cast<double>(list.barTop))))
         Repeat(list, world, list.trackRepeat, -list.shownRows, false);
-    else if (in(barX, Truncate(static_cast<double>(list.thumbHeight) + static_cast<double>(list.thumbY)), thumbWidth,
-                Truncate(static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
-                         static_cast<double>(list.thumbHeight))))
+    else if (in(barX, Math::Truncate(static_cast<double>(list.thumbHeight) + static_cast<double>(list.thumbY)),
+                thumbWidth,
+                Math::Truncate(static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
+                               static_cast<double>(list.thumbHeight))))
         Repeat(list, world, list.trackRepeat, list.shownRows, false);
 }
 
@@ -260,7 +250,7 @@ std::optional<ChaosMix::JewelBundleList::Row>
 HoverTheRows(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, bool& click, bool& rightReleased)
 {
     std::optional<ChaosMix::JewelBundleList::Row> asked{};
-    const std::int32_t width = Truncate(RowWidth(list));
+    const std::int32_t width = Math::Truncate(RowWidth(list));
     auto at = static_cast<std::size_t>(list.scroll);
     for (std::int32_t row = 0; row < list.shownRows && at < list.rows.size(); ++row, ++at)
     {

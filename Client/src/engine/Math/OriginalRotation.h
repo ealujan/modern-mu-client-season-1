@@ -2,6 +2,7 @@
 
 #include "EngineApi.h"
 #include "Math/HalfLifeMath.h"
+#include "Math/X87.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -57,4 +58,16 @@ ENGINE_API void OriginalVectorRotateInPlace(glm::vec3& v, const OriginalMatrix& 
 [[nodiscard]] ENGINE_API glm::vec3 OriginalBonePoint(std::span<const BoneTransform> bones, std::size_t bone,
                                                      const glm::vec3& offset, float bodyScale,
                                                      const glm::vec3& bodyOrigin);
+
+// 0x5fc8f0 and 0x5fcbd0 in a row: `v` by the rotation of three angles in degrees.
+[[nodiscard]] inline glm::vec3 OriginalRotated(const glm::vec3& v, const glm::vec3& degrees)
+{
+    return OriginalVectorRotate(v, OriginalAngleMatrix(degrees));
+}
+
+// One FLD, FADD and FSTP per axis.
+[[nodiscard]] constexpr glm::vec3 OriginalVectorAdd(const glm::vec3& a, const glm::vec3& b)
+{
+    return {F32(D(a.x) + D(b.x)), F32(D(a.y) + D(b.y)), F32(D(a.z) + D(b.z))};
+}
 } // namespace Client::Math

@@ -17,6 +17,7 @@
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Effects/ArrowEffects.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldMap.h"
@@ -66,22 +67,10 @@ using CaseResult = Core::Expected<bool, std::string>;
 using Math::D;
 using Math::F32;
 
-float Bits(std::uint32_t bits)
-{
-    return std::bit_cast<float>(bits);
-}
-
 // 0x6b87b8
 using Math::Tenth;
 const glm::vec3 White{1.0f, 1.0f, 1.0f};
 const glm::vec3 NoOffset{0.0f, 0.0f, 0.0f};
-
-// 0x4ec110(model, +0x120 + bone · 0x30, offset, out, 1): the own bones with the scale (+0x68) and the position (+0x6c)
-// 0x505ec6 copied from the character to the model. Before the first draw, a zero matrix (Q-C318).
-glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset)
-{
-    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, actor.scale, actor.position);
-}
 
 // 0x53fe70(type, position, angles, light, subtype, 1, 0). With the pool full it creates nothing and does not cut; with
 // one the pool does not know, it cuts (CL11).
@@ -180,8 +169,8 @@ glm::vec3 Scatter(ModelEffectsPass& pass)
 // 0x505bc0(c, model, a, b): +0x4c with bone a and +0x40 with bone b, without offset.
 void MarkTheBones(ModelEffectsPass& pass, std::size_t first, std::size_t second)
 {
-    pass.actor.bonePoint4c = BonePoint(pass.actor, first, NoOffset);
-    pass.actor.effectOrigin = BonePoint(pass.actor, second, NoOffset);
+    pass.actor.bonePoint4c = Kernel::OwnBonePoint(pass.actor, first, NoOffset);
+    pass.actor.effectOrigin = Kernel::OwnBonePoint(pass.actor, second, NoOffset);
 }
 
 // 0x505d50: in action 2, the 0x5f3/0 dust at rand() % 200 + x − 100 and rand() % 200 + y − 100 (FILD, FADD of the
@@ -321,8 +310,8 @@ Result StepThe185(ModelEffectsPass& pass)
     constexpr float Width = 14.0f;
     for (const auto& [first, second] : Pairs)
     {
-        if (auto joined = Joint(pass, 0x50706f, 0x614, 7, BonePoint(pass.actor, first, NoOffset),
-                                BonePoint(pass.actor, second, NoOffset), pass.actor.angles, Width);
+        if (auto joined = Joint(pass, 0x50706f, 0x614, 7, Kernel::OwnBonePoint(pass.actor, first, NoOffset),
+                                Kernel::OwnBonePoint(pass.actor, second, NoOffset), pass.actor.angles, Width);
             !joined.HasValue())
             return joined;
     }
@@ -337,14 +326,14 @@ Result StepThe182(ModelEffectsPass& pass)
     if (!pass.emits || Roll(pass, 5) != 0)
         return {};
     const Kernel::ActorState& actor = pass.actor;
-    const double step = D(Bits(0x406a0ea1u)); // 3.657f (0x6ba1a8)
+    const double step = D(Math::FloatOf(0x406a0ea1u)); // 3.657f (0x6ba1a8)
     const float x = F32(static_cast<double>(Roll(pass, 21) - 10) * step + D(actor.position.x));
     const float y = F32(static_cast<double>(Roll(pass, 21) - 10) * step + D(actor.position.y));
     const Terrain::GroundMarkRequest request{.type = 0x5e3,
                                              .position = {x, y, 0.0f},
                                              .angle = actor.angles.x,
                                              .color = actor.light,
-                                             .size = Bits(0x3f266666u)};
+                                             .size = Math::FloatOf(0x3f266666u)};
     if (pass.groundMarks == nullptr)
         return Core::Unexpected(std::format("0x507486: no ground marks table (model {:#x})", actor.type));
     if (auto marked = Terrain::AddGroundMark(*pass.groundMarks, request, pass.random); !marked.HasValue())
@@ -378,12 +367,12 @@ void StepThe177(ModelEffectsPass& pass)
 Result StepThe16f(ModelEffectsPass& pass)
 {
     pass.actor.dword64 = 3;
-    if (auto scrolled = ScrollV(pass, 0x507a2d, 1000, Bits(0xba83126fu)); !scrolled.HasValue())
+    if (auto scrolled = ScrollV(pass, 0x507a2d, 1000, Math::FloatOf(0xba83126fu)); !scrolled.HasValue())
         return scrolled;
     if (Roll(pass, 2) != 0)
         return {};
-    return Emit(pass, 0x507aaa, Particles::FireParticle, 0, BonePoint(pass.actor, 2, NoOffset), pass.actor.angles,
-                White);
+    return Emit(pass, 0x507aaa, Particles::FireParticle, 0, Kernel::OwnBonePoint(pass.actor, 2, NoOffset),
+                pass.actor.angles, White);
 }
 
 // 0x507b05..0x507da6: type 0x172. In actions 3, 4, 8 and 9, from the action's bone the 0x5ca/0 with (0.6, 1, 0.8) and
@@ -405,13 +394,13 @@ Result StepThe172(ModelEffectsPass& pass)
         {8, 41, 0x507c65, 0x507c96},
         {9, 49, 0x507cde, 0x507d0f},
     }};
-    const glm::vec3 spark{Bits(0x3f19999au), 1.0f, Bits(0x3f4ccccdu)};
-    const glm::vec3 flame{1.0f, Bits(0x3f19999au), 1.0f};
+    const glm::vec3 spark{Math::FloatOf(0x3f19999au), 1.0f, Math::FloatOf(0x3f4ccccdu)};
+    const glm::vec3 flame{1.0f, Math::FloatOf(0x3f19999au), 1.0f};
     for (const Strike& strike : Strikes)
     {
         if (actor.animation.action != strike.action)
             continue;
-        const glm::vec3 point = BonePoint(actor, strike.bone, NoOffset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, strike.bone, NoOffset);
         if (auto emitted = Emit(pass, strike.thunder, Particles::ThunderParticle, 0, point, actor.angles, spark);
             !emitted.HasValue())
             return emitted;
@@ -421,15 +410,15 @@ Result StepThe172(ModelEffectsPass& pass)
     }
     if (actor.animation.action != 6 || actor.animation.frame >= 12.0f)
         return {};
-    const glm::vec3 glow{Tenth, Bits(0x3f4ccccdu), Bits(0x3f19999au)};
+    const glm::vec3 glow{Tenth, Math::FloatOf(0x3f4ccccdu), Math::FloatOf(0x3f19999au)};
     constexpr int Flames = 20;
     for (int burst = 0; burst < Flames; ++burst)
     {
         const auto bone = RandomBone(pass, 0x507d69);
         if (!bone.HasValue())
             return Core::Unexpected(bone.Error());
-        if (auto emitted = Emit(pass, 0x507d9b, Particles::FireParticle, 0, BonePoint(actor, bone.Value(), NoOffset),
-                                actor.angles, glow);
+        if (auto emitted = Emit(pass, 0x507d9b, Particles::FireParticle, 0,
+                                Kernel::OwnBonePoint(actor, bone.Value(), NoOffset), actor.angles, glow);
             !emitted.HasValue())
             return emitted;
     }
@@ -451,12 +440,12 @@ Result StepThe15d(ModelEffectsPass& pass, float brightness)
         const auto bone = RandomBone(pass, 0x507ded);
         if (!bone.HasValue())
             return Core::Unexpected(bone.Error());
-        if (auto emitted = Emit(pass, 0x507e1f, Particles::FireParticle, 0, BonePoint(actor, bone.Value(), NoOffset),
-                                actor.angles, White);
+        if (auto emitted = Emit(pass, 0x507e1f, Particles::FireParticle, 0,
+                                Kernel::OwnBonePoint(actor, bone.Value(), NoOffset), actor.angles, White);
             !emitted.HasValue())
             return emitted;
     }
-    return Light(pass, "0x507e56", {brightness, F32(D(brightness) * D(Bits(0x3e4ccccdu))), 0.0f}, 2);
+    return Light(pass, "0x507e56", {brightness, F32(D(brightness) * D(Math::FloatOf(0x3e4ccccdu))), 0.0f}, 2);
 }
 
 // 0x507ee6..0x50808e: type 0x1ce. With +0x7c & 0x10000000, nothing. In action 0 with the frame in [5, 10], sound 0xa0;
@@ -472,13 +461,13 @@ Result StepThe1ce(ModelEffectsPass& pass, float brightness)
     if (resting && frame >= 5.0f && frame <= 10.0f)
         Sound(pass, Audio::SoundId{0xa0});
     actor.blendMeshLight = brightness;
-    if (auto lit = Light(pass, "0x507f74", {brightness, F32(D(brightness) * D(Bits(0x3ecccccdu))), 0.0f}, 3);
+    if (auto lit = Light(pass, "0x507f74", {brightness, F32(D(brightness) * D(Math::FloatOf(0x3ecccccdu))), 0.0f}, 3);
         !lit.HasValue())
         return lit;
     actor.dword64 = 4;
     if (!resting || !(frame >= 5.0f) || !(frame <= 6.0f))
         return {};
-    const glm::vec3 point = BonePoint(actor, 17, NoOffset);
+    const glm::vec3 point = Kernel::OwnBonePoint(actor, 17, NoOffset);
     constexpr int Sparks = 4;
     for (int spark = 0; spark < Sparks; ++spark)
     {
@@ -502,10 +491,10 @@ Result StepThe1f5(ModelEffectsPass& pass, float brightness)
     Kernel::ActorState& actor = pass.actor;
     if (actor.animation.action != 0)
         return {};
-    const glm::vec3 glow{F32(D(brightness) * D(0.5f)), F32(D(brightness) * D(Bits(0x3e99999au))), 0.0f};
+    const glm::vec3 glow{F32(D(brightness) * D(0.5f)), F32(D(brightness) * D(Math::FloatOf(0x3e99999au))), 0.0f};
     if (auto lit = Light(pass, "0x5080fd", glow, 3); !lit.HasValue())
         return lit;
-    const glm::vec3 point = BonePoint(actor, 37, {0.0f, 5.0f, 10.0f});
+    const glm::vec3 point = Kernel::OwnBonePoint(actor, 37, {0.0f, 5.0f, 10.0f});
     constexpr int Sparks = 4;
     for (int spark = 0; spark < Sparks; ++spark)
     {
@@ -532,8 +521,9 @@ Result StepThe155(ModelEffectsPass& pass, float brightness)
     glm::vec3 light = White;
     if (actor.type == 0x166)
     {
-        const glm::vec3 point = BonePoint(actor, 7, NoOffset);
-        light = {brightness, F32(D(brightness) * D(Bits(0x3ecccccdu))), F32(D(brightness) * D(Bits(0x3e4ccccdu)))};
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, 7, NoOffset);
+        light = {brightness, F32(D(brightness) * D(Math::FloatOf(0x3ecccccdu))),
+                 F32(D(brightness) * D(Math::FloatOf(0x3e4ccccdu)))};
         if (pass.sprites == nullptr)
             return Core::Unexpected(std::format(
                 "0x5082dd: faltan los sprites del frame para el modelo {:#x} (lugar {})", actor.type, pass.slot));
@@ -556,8 +546,8 @@ Result StepThe154(ModelEffectsPass& pass, float brightness)
     if (actor.animation.action == 3 && !(actor.animation.frame > 4.0f))
     {
         const glm::vec3 offset{0.0f, static_cast<float>(Roll(pass, 32) + 32), 0.0f};
-        if (auto emitted =
-                Emit(pass, 0x508265, Particles::FireParticle, 1, BonePoint(actor, 7, offset), actor.angles, White);
+        if (auto emitted = Emit(pass, 0x508265, Particles::FireParticle, 1, Kernel::OwnBonePoint(actor, 7, offset),
+                                actor.angles, White);
             !emitted.HasValue())
             return emitted;
     }
@@ -580,8 +570,8 @@ Result StepThe15e(ModelEffectsPass& pass)
 {
     if (Roll(pass, 4) != 0)
         return {};
-    return Emit(pass, 0x5085d1, Particles::BreathParticle, 0, BonePoint(pass.actor, 22, NoOffset), pass.actor.angles,
-                pass.actor.light);
+    return Emit(pass, 0x5085d1, Particles::BreathParticle, 0, Kernel::OwnBonePoint(pass.actor, 22, NoOffset),
+                pass.actor.angles, pass.actor.light);
 }
 
 // 0x5084b3..0x5085d1: type 0x152 with the frame in [15, 20] of action 0, in [20, 25] of action 1 or in [2, 3] or [5, 6]
@@ -607,8 +597,8 @@ Result StepThe152(ModelEffectsPass& pass)
     }
     if (!breath || Roll(pass, 2) != 0)
         return {};
-    return Emit(pass, 0x5085d1, Particles::BreathParticle, 0, BonePoint(actor, 24, {0.0f, -4.0f, 0.0f}), actor.angles,
-                actor.light);
+    return Emit(pass, 0x5085d1, Particles::BreathParticle, 0, Kernel::OwnBonePoint(actor, 24, {0.0f, -4.0f, 0.0f}),
+                actor.angles, actor.light);
 }
 
 // 0x5078b5..0x507989: type 0x17c. With subtype 1, the white 0x5d9/0 of bones 6 and 13 and the light (−1.3) × 3 of
@@ -625,12 +615,12 @@ Result StepThe17c(ModelEffectsPass& pass)
     }
     for (const auto& [bone, address] : {std::pair<std::size_t, std::uint32_t>{6, 0x507907}, {13, 0x507943}})
     {
-        if (auto emitted =
-                Emit(pass, address, Particles::FireParticle, 0, BonePoint(actor, bone, NoOffset), actor.angles, White);
+        if (auto emitted = Emit(pass, address, Particles::FireParticle, 0, Kernel::OwnBonePoint(actor, bone, NoOffset),
+                                actor.angles, White);
             !emitted.HasValue())
             return emitted;
     }
-    const float dark = Bits(0xbfa66666u);
+    const float dark = Math::FloatOf(0xbfa66666u);
     return Light(pass, "0x507970", {dark, dark, dark}, 3);
 }
 
@@ -727,7 +717,7 @@ Result StepTheFlamingLimbs(ModelEffectsPass& pass)
     Kernel::ActorState& actor = pass.actor;
     std::array<glm::vec3, FlameBones.size()> points{};
     for (std::size_t index = 0; index < FlameBones.size(); ++index)
-        points[index] = BonePoint(actor, FlameBones[index], NoOffset);
+        points[index] = Kernel::OwnBonePoint(actor, FlameBones[index], NoOffset);
     glm::vec3 angles{0.0f, 0.0f, 0.0f};
     glm::vec3 light{0.0f, 0.0f, 0.0f};
     constexpr std::size_t SmallFrom = 0x16 / 2;
@@ -741,7 +731,7 @@ Result StepTheFlamingLimbs(ModelEffectsPass& pass)
             !flamed.HasValue())
             return flamed;
     }
-    const float tail = Bits(0x3f19999au); // 0.6f
+    const float tail = Math::FloatOf(0x3f19999au); // 0.6f
     for (std::size_t index = 0; index < ThirdFlamePairs.size(); ++index)
     {
         if (auto flamed = FlameAlong(pass, 0x507644, points, ThirdFlamePairs[index], angles, light, tail);
@@ -756,13 +746,14 @@ Result StepTheFlamingLimbs(ModelEffectsPass& pass)
         return Core::Unexpected(parity.Error());
     if (parity.Value() == 0)
     {
-        if (auto flamed = FlameAlong(pass, 0x507702, points, FlamePair{30, 0}, angles, light, Bits(0x3fa66666u));
+        if (auto flamed =
+                FlameAlong(pass, 0x507702, points, FlamePair{30, 0}, angles, light, Math::FloatOf(0x3fa66666u));
             !flamed.HasValue())
             return flamed;
         if (auto flamed = Flame(pass, 0x507724, 3, points[1], angles, light, 0.5f); !flamed.HasValue())
             return flamed;
     }
-    const float dark = Bits(0xbfa66666u);
+    const float dark = Math::FloatOf(0xbfa66666u);
     return Light(pass, "0x507754", {dark, dark, dark}, 3);
 }
 
@@ -774,11 +765,11 @@ Result StepTheFlamingLimbs(ModelEffectsPass& pass)
 Result StepTheBurningHands(ModelEffectsPass& pass)
 {
     Kernel::ActorState& actor = pass.actor;
-    const double rate = D(Bits(0x3b03126fu)); // 0.002f (0x6b89bc)
-    const auto sine = Math::Detail::SineProductPC53(D(pass.worldClock) * rate, Bits(0x3e99999au));
+    const double rate = D(Math::FloatOf(0x3b03126fu)); // 0.002f (0x6b89bc)
+    const auto sine = Math::Detail::SineProductPC53(D(pass.worldClock) * rate, Math::FloatOf(0x3e99999au));
     if (!sine)
         return Core::Unexpected(std::string("0x50777b: el reloj del mundo está fuera del dominio de FSIN"));
-    const double glow = *sine + D(Bits(0x3f333333u)); // 0.7f (0x6b8a5c)
+    const double glow = *sine + D(Math::FloatOf(0x3f333333u)); // 0.7f (0x6b8a5c)
     const glm::vec3 light{F32(glow), F32(glow * 0.5), F32(glow * 0.5)};
     glm::vec3 angles{0.0f, 0.0f, 0.0f};
     struct Hand
@@ -788,11 +779,11 @@ Result StepTheBurningHands(ModelEffectsPass& pass)
         std::uint32_t address;
     };
     constexpr std::array<Hand, 2> Hands{{{55, 62, 0x50780d}, {70, 77, 0x507883}}};
-    const float scale = Bits(0x3e4ccccdu); // 0.2f
+    const float scale = Math::FloatOf(0x3e4ccccdu); // 0.2f
     for (const Hand& hand : Hands)
     {
-        const glm::vec3 start = BonePoint(actor, hand.from, NoOffset);
-        const glm::vec3 point = BonePoint(actor, hand.to, NoOffset);
+        const glm::vec3 start = Kernel::OwnBonePoint(actor, hand.from, NoOffset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, hand.to, NoOffset);
         static_cast<void>(Math::MoveToward(start, angles, point, 360.0f));
         if (auto flamed = Flame(pass, hand.address, 1, point, angles, light, scale); !flamed.HasValue())
             return flamed;
@@ -822,10 +813,10 @@ CaseResult StepTheTypeCase(ModelEffectsPass& pass, float brightness)
         stepped = StepThe185(pass);
         break;
     case 0x186:
-        stepped = ScrollU(pass, 0x5073cc, 10000, Bits(0xb9d1b717u));
+        stepped = ScrollU(pass, 0x5073cc, 10000, Math::FloatOf(0xb9d1b717u));
         break;
     case 0x189:
-        stepped = ScrollV(pass, 0x5073f3, 10000, Bits(0x38d1b717u));
+        stepped = ScrollV(pass, 0x5073f3, 10000, Math::FloatOf(0x38d1b717u));
         break;
     case 0x182:
         stepped = StepThe182(pass);
@@ -858,10 +849,10 @@ CaseResult StepTheTypeCase(ModelEffectsPass& pass, float brightness)
         stepped = StepThe16f(pass);
         break;
     case 0x16d:
-        stepped = ScrollV(pass, 0x507abd, 1000, Bits(0xba83126fu));
+        stepped = ScrollV(pass, 0x507abd, 1000, Math::FloatOf(0xba83126fu));
         break;
     case 0x16c:
-        stepped = ScrollU(pass, 0x507ae4, 10000, Bits(0xb8d1b717u));
+        stepped = ScrollU(pass, 0x507ae4, 10000, Math::FloatOf(0xb8d1b717u));
         break;
     case 0x172:
         stepped = StepThe172(pass);
@@ -870,7 +861,7 @@ CaseResult StepTheTypeCase(ModelEffectsPass& pass, float brightness)
         stepped = StepThe15d(pass, brightness);
         break;
     case 0x161:
-        stepped = ScrollV(pass, 0x507e69, 2000, Bits(0xba03126fu));
+        stepped = ScrollV(pass, 0x507e69, 2000, Math::FloatOf(0xba03126fu));
         break;
     case 0x1d8:
         // 0x507e8a: rand() & 63 at 0, sound 0xa1.
@@ -961,10 +952,10 @@ CaseResult SmokeThe192And197(ModelEffectsPass& pass)
     if (Roll(pass, 2) != 0)
         return true;
     const bool tall = actor.type == 0x197;
-    const glm::vec3 point = BonePoint(actor, tall ? 31 : 6, {2.0f, 30.0f, 0.0f});
-    glm::vec3 light{1.0f, Bits(0x3e4ccccdu), 0.0f};
+    const glm::vec3 point = Kernel::OwnBonePoint(actor, tall ? 31 : 6, {2.0f, 30.0f, 0.0f});
+    glm::vec3 light{1.0f, Math::FloatOf(0x3e4ccccdu), 0.0f};
     if (tall)
-        light = actor.subtype == 9 ? glm::vec3{1.0f, 0.0f, 0.0f} : glm::vec3{0.0f, Bits(0x3e99999au), 1.0f};
+        light = actor.subtype == 9 ? glm::vec3{1.0f, 0.0f, 0.0f} : glm::vec3{0.0f, Math::FloatOf(0x3e99999au), 1.0f};
     if (auto emitted =
             Emit(pass, tall ? 0x43c04b : 0x43bf75, Particles::BreathParticle, 0x11, point, actor.angles, light);
         !emitted.HasValue())
@@ -977,7 +968,7 @@ CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
 {
     Kernel::ActorState& actor = pass.actor;
     const double clock = D(pass.worldClock);
-    const double rate = D(Bits(0x3a83126fu)); // 0.001f (0x6b89c8)
+    const double rate = D(Math::FloatOf(0x3a83126fu)); // 0.001f (0x6b89c8)
     switch (actor.type)
     {
     case 0xc5:
@@ -986,10 +977,10 @@ CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
     case 0x196:
     {
         // 0x43bf84: +0x68 at sin(T · 0.001f) · 0.7f + 0.3f.
-        const auto pulse = Math::Detail::SineProductPC53(clock * rate, Bits(0x3f333333u));
+        const auto pulse = Math::Detail::SineProductPC53(clock * rate, Math::FloatOf(0x3f333333u));
         if (!pulse)
             return Core::Unexpected(std::string("0x43bf92: el reloj del mundo está fuera del dominio de FSIN"));
-        actor.blendMeshLight = F32(*pulse + D(Bits(0x3e99999au)));
+        actor.blendMeshLight = F32(*pulse + D(Math::FloatOf(0x3e99999au)));
         return true;
     }
     case 0x192:
@@ -1032,11 +1023,12 @@ CaseResult StepTheCastleHelper(ModelEffectsPass& pass)
         // 0.42f (the clock times the double of 0x6b8aa8 on the x87).
         actor.angles.z = 0.0f;
         constexpr double Rate = 0.0005;
-        const auto wave = Math::Detail::SineProductPC53(D(pass.worldClock) * Rate, Bits(0x3f147ae1u));
+        const auto wave = Math::Detail::SineProductPC53(D(pass.worldClock) * Rate, Math::FloatOf(0x3f147ae1u));
         if (!wave)
             return Core::Unexpected(std::string("0x42df0e: el reloj del mundo está fuera del dominio de FSIN"));
-        const double glow = *wave + D(Bits(0x3ed70a3du));
-        const glm::vec3 color{F32(glow * D(Bits(0x3e4ccccdu))), F32(glow * D(Bits(0x3f333333u))), F32(glow)};
+        const double glow = *wave + D(Math::FloatOf(0x3ed70a3du));
+        const glm::vec3 color{F32(glow * D(Math::FloatOf(0x3e4ccccdu))), F32(glow * D(Math::FloatOf(0x3f333333u))),
+                              F32(glow)};
         if (auto lit = Light(pass, "0x42df38", color, 2); !lit.HasValue())
             return Core::Unexpected(lit.Error());
         return true;
@@ -1079,7 +1071,7 @@ Core::Expected<glm::vec3, std::string> CrywolfNamedPoint(ModelEffectsPass& pass,
     if (found == bones.end())
         return Core::Unexpected(
             std::format("{:#x}: el hueso {} no existe y 0x4010b0 deja el punto sin escribir", address, name));
-    return BonePoint(pass.actor, found->bone, NoOffset);
+    return Kernel::OwnBonePoint(pass.actor, found->bone, NoOffset);
 }
 
 glm::vec3 CrywolfGlobalPoint(ModelEffectsPass& pass, std::size_t bone)
@@ -1121,7 +1113,7 @@ Result CrywolfHeavyStrike(ModelEffectsPass& pass)
 
 Result CrywolfWaveStrike(ModelEffectsPass& pass)
 {
-    const glm::vec3 point = BonePoint(pass.actor, 27, NoOffset);
+    const glm::vec3 point = Kernel::OwnBonePoint(pass.actor, 27, NoOffset);
     auto& effects = pass.world.Map().effects;
     static_cast<void>(effects.CreateCraterEffect(
         {.type = 0x636, .position = point, .angles = pass.actor.angles, .light = pass.actor.light, .subtype = 2}));
@@ -1159,7 +1151,7 @@ Result CrywolfNamedSprites(ModelEffectsPass& pass, std::uint32_t centerAddress)
     const auto sine = Math::Detail::SineProductPC53(D(pass.worldClock) * Rate, 0.8f);
     if (!sine)
         return Core::Unexpected(std::string("0x431f72: reloj fuera del dominio FSIN"));
-    const float pulse = F32(*sine + D(Bits(0x3fa66666u)));
+    const float pulse = F32(*sine + D(Math::FloatOf(0x3fa66666u)));
     const float scale = actor.animation.action == 3 || actor.animation.action == 4 ? 0.5f : 1.0f;
     const auto center = CrywolfNamedPoint(pass, "Monster96_Center", centerAddress);
     if (!center.HasValue())
@@ -1200,7 +1192,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
     Kernel::ActorState& actor = pass.actor;
     const std::uint8_t action = actor.animation.action;
     const float frame = actor.animation.frame;
-    const glm::vec3 ember{Bits(0x3f666666u), Bits(0x3e4ccccdu), Tenth};
+    const glm::vec3 ember{Math::FloatOf(0x3f666666u), Math::FloatOf(0x3e4ccccdu), Tenth};
     const std::uint8_t stage = pass.world.Crywolf().stage;
     constexpr std::uint8_t Siege = Protocol::Events::CrywolfStartStage;
     switch (actor.type)
@@ -1233,7 +1225,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             return {};
         flag = 0;
         pass.emits = true;
-        const glm::vec3 point = BonePoint(actor, 27, NoOffset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, 27, NoOffset);
         auto& effects = pass.world.Map().effects;
         const Kernel::ModelEffectArguments crater{
             .type = 0x636, .position = point, .angles = actor.angles, .light = actor.light, .subtype = 2};
@@ -1282,7 +1274,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
                 return Core::Unexpected(speed.Error());
             if (InTheStrike(pass, frame, speed.Value(), 2.5f))
             {
-                const glm::vec3 point = BonePoint(actor, 20, {0, 0, 100});
+                const glm::vec3 point = Kernel::OwnBonePoint(actor, 20, {0, 0, 100});
                 if (actor.scale > 1.25f)
                 {
                     const auto created = pass.world.Map().effects.CreateEarthquake(
@@ -1396,9 +1388,9 @@ Result StepTheLightHelper(ModelEffectsPass& pass)
     switch (pass.actor.type)
     {
     case 0x1b6:
-        return Light(pass, "0x426d7f", {Bits(0x3f333333u), Tenth, Tenth}, 3);
+        return Light(pass, "0x426d7f", {Math::FloatOf(0x3f333333u), Tenth, Tenth}, 3);
     case 0x1b7:
-        return Light(pass, "0x426d7f", {0.0f, 0.0f, Bits(0x3f333333u)}, 3);
+        return Light(pass, "0x426d7f", {0.0f, 0.0f, Math::FloatOf(0x3f333333u)}, 3);
     case 0x1bb:
         return Light(pass, "0x426d28", {1.0f, 0.0f, 0.0f}, 3);
     default:
@@ -1421,7 +1413,7 @@ Result StepTheHelpers(ModelEffectsPass& pass)
         return {};
     // 0x441210: type 0x1a4, the light (1, 0.2, 0.1) of radius 3. Returns 0.
     if (pass.actor.type == 0x1a4)
-        if (auto lit = Light(pass, "0x441249", {1.0f, Bits(0x3e4ccccdu), Tenth}, 3); !lit.HasValue())
+        if (auto lit = Light(pass, "0x441249", {1.0f, Math::FloatOf(0x3e4ccccdu), Tenth}, 3); !lit.HasValue())
             return lit;
     if (auto kanturu = StepTheKanturuHelper(pass); !kanturu.HasValue())
         return kanturu;

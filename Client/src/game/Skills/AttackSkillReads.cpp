@@ -1,8 +1,6 @@
 #include "Skills/AttackSkillReads.h"
 
-#include "Crt/CrtRandom.h"
 #include "Models/LogicalAccess.h"
-#include "Kernel/ActorState.h"
 #include "Actors/CharacterStep.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
@@ -12,12 +10,6 @@
 
 namespace Client::Skills
 {
-std::uint8_t ReadTheSkill(Kernel::ActorState& actor, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(actor.byte38eAccesses, random, SkillCloseRandoms);
-    return actor.byte38e;
-}
-
 std::int32_t OwnSkillIndex(const Actors::CharacterStepContext& context, std::uint8_t skill)
 {
     constexpr std::size_t OwnSkills = 64;

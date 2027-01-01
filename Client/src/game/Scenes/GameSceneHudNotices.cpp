@@ -8,6 +8,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Ui/SlidesView.h"
 
 #include <memory>
@@ -16,18 +17,6 @@
 
 namespace Client::Scenes
 {
-namespace
-{
-// What a document put in the GUI's list, drawn after the batch before it. Nothing leaves the batch in one piece.
-void FlushWhatItDrew(Render::Frame::SceneCanvas& canvas)
-{
-    if (canvas.gui.Commands().empty())
-        return;
-    canvas.flushSprites();
-    canvas.flushGui();
-}
-} // namespace
-
 HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas,
                                 const Ui::GameHudContext& hud)
 {

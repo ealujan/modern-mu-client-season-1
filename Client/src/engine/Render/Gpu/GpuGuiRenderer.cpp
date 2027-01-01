@@ -10,33 +10,12 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 
-#include <cstddef>
 #include <memory>
 #include <utility>
 #include <vector>
 
 namespace Client::Render::Gpu
 {
-namespace
-{
-// The vertices of the command's triangles, in index order; an index past the mesh drops its triangle.
-void ExpandTriangles(const GuiDrawList& list, GuiMeshId mesh, std::vector<GuiVertex>& out)
-{
-    const auto vertices = list.Vertices(mesh);
-    const auto indices = list.Indices(mesh);
-    for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
-    {
-        if (indices[i] >= vertices.size() || indices[i + 1] >= vertices.size() || indices[i + 2] >= vertices.size())
-        {
-            continue;
-        }
-        out.push_back(vertices[indices[i]]);
-        out.push_back(vertices[indices[i + 1]]);
-        out.push_back(vertices[indices[i + 2]]);
-    }
-}
-} // namespace
-
 void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const GpuTextureLookup& lookup,
                            Core::PixelSize screen)
 {
@@ -56,7 +35,7 @@ void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const 
             }
         }
         m_triangles.clear();
-        ExpandTriangles(list, command.mesh, m_triangles);
+        list.AppendTriangles(command.mesh, m_triangles);
         if (m_triangles.empty())
         {
             continue;

@@ -3,8 +3,10 @@
 #include "Maps/MapId.h"
 #include "Maps/WorldFolder.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Client::Document
@@ -79,5 +81,16 @@ std::vector<std::uint8_t> MapsOf(std::uint8_t world)
         }
     }
     return maps;
+}
+
+std::string_view SideName(Side side) noexcept
+{
+    return side == Side::Client ? "client" : "server";
+}
+
+std::string Slashed(std::string name)
+{
+    std::ranges::replace(name, '\\', '/');
+    return name;
 }
 } // namespace Client::Document

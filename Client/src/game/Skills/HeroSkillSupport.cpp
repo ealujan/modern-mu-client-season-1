@@ -1,7 +1,7 @@
 #include "Skills/HeroSkillSupport.h"
 
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
+#include "Core/Ranges.h"
 #include "Protocol/Movement/Movement.h"
 #include "Models/LogicalAccess.h"
 #include "Combat/ActorCombat.h"
@@ -13,7 +13,10 @@
 #include "Protocol/Skills/Skill.h"
 #include "Actors/WalkPath.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Items/InventoryMoves.h"
 #include "Math/Ftol.h"
+#include "Tables/SkillTable.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/WorldTerrain.h"
 
 #include <algorithm>
@@ -89,17 +92,6 @@ std::size_t SlotOf(const Kernel::WorldState& world, const Kernel::ActorState& ac
     return actors.size();
 }
 
-std::uint8_t ReadTheSkillCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
-}
-
-bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 std::optional<std::uint8_t> LowByteOf(double value)
 {
     const auto truncated = Math::OriginalFtolLow(value);
@@ -110,8 +102,8 @@ std::optional<std::uint8_t> LowByteOf(double value)
 
 SkillCell ReadTheHeroCell(Kernel::ActorState& hero, const HeroSkillContext& context)
 {
-    const std::uint8_t y = ReadTheSkillCell(hero.cellYAccesses, hero.cellY, context.random);
-    const std::uint8_t x = ReadTheSkillCell(hero.cellXAccesses, hero.cellX, context.random);
+    const std::uint8_t y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const std::uint8_t x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     return {x, y};
 }
 
@@ -121,7 +113,7 @@ Core::Expected<void, std::string> WalkToward(Kernel::ActorState& hero, std::int3
 {
     const SkillCell start = ReadTheHeroCell(hero, context);
     constexpr std::int32_t LastCell = 0xff;
-    if (!InClosedRange(goalX, 0, LastCell) || !InClosedRange(goalY, 0, LastCell))
+    if (!Core::IsWithin(goalX, 0, LastCell) || !Core::IsWithin(goalY, 0, LastCell))
         return {};
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
@@ -142,8 +134,8 @@ Core::Expected<void, std::string> WalkToward(Kernel::ActorState& hero, std::int3
 Core::Expected<void, std::string> TurnThePublishedHero(const HeroSkillContext& context, std::string_view where)
 {
     Kernel::ActorState& published = context.world.Hero();
-    const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, context.random);
-    const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, context.random);
+    const std::uint8_t x = Models::ReadProtected(published.cellX, published.cellXAccesses, context.random);
+    const std::uint8_t y = Models::ReadProtected(published.cellY, published.cellYAccesses, context.random);
     return SendTheTurn(x, y, published.angles.z, context, where);
 }
 
@@ -189,5 +181,29 @@ std::uint8_t TowardsTheTarget(std::int32_t x, std::int32_t y, std::int32_t targe
     const auto high = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dx + OffsetBias) << HighNibble);
     const auto low = static_cast<std::uint8_t>(static_cast<std::uint8_t>(dy - OffsetBias) & LowNibbleMask);
     return static_cast<std::uint8_t>(high | low);
+}
+
+Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
+{
+    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+}
+
+Models::LogicalAccess EntryAccess(const HeroSkillContext& context, std::uint8_t skill)
+{
+    return Models::LogicalAccess(context.world.SkillDepths()[skill], context.random,
+                                 static_cast<std::uint16_t>(Tables::SkillRecordSize));
+}
+
+Core::Expected<bool, std::string> TheQuiverHasArrows(const HeroSkillContext& context)
+{
+    return Items::CheckTheArrows(Items::InventoryMoveContext{.world = context.world,
+                                                             .items = context.itemsState,
+                                                             .random = context.random,
+                                                             .services = Items::ServicesOrNone(context.inventory)});
+}
+
+bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount)
+{
+    return Tables::ModelSlot{actor.pet.model} == mount && actor.safeZone == 0;
 }
 } // namespace Client::Skills

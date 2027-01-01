@@ -8,7 +8,6 @@
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/Text/FontSet.h"
 
 #include <array>
 #include <memory>
@@ -26,9 +25,6 @@ namespace Client::GameGui
 inline constexpr std::string_view PartyModelName = "party";
 // The party's documents, one for each Party::PartyLayer in its order.
 inline constexpr std::array<std::string_view, 3> PartyDocuments{"grupo-vida", "grupo", "grupo-lista"};
-
-// The word a document reads in `font` for a font: normal, bold, bigbold, other12 or credits.
-[[nodiscard]] GAME_API std::string_view FontNameOf(Render::Text::FontKind font);
 
 // What the documents show of a member, a list row and a bar over a head: the fields as they read them, kinds as words.
 struct PartyMemberFields

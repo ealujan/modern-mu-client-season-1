@@ -24,6 +24,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/ChatInput.h"
+#include "Ui/ContextMouse.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/Dialogs.h"
@@ -132,18 +133,6 @@ constexpr std::int32_t PriceWarningText = 1132;
 // 0x5dc7ab: 0x54d0f0 with mode 2.
 constexpr std::int32_t PriceValueMode = 2;
 
-const Items::InventoryServices& ServicesOf(const Ui::GameUiContext& context)
-{
-    static const Items::InventoryServices None{};
-    return context.inventory != nullptr ? *context.inventory : None;
-}
-
-bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
-            std::int32_t bottom)
-{
-    return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
-}
-
 // The C3's two rand() and the packet through the wire. Without the wire, the error with `where`.
 Core::Expected<void, std::string> SendInC3(const Ui::GameUiContext& context, Protocol::Outgoing outgoing,
                                            std::string_view where)
@@ -212,7 +201,7 @@ Core::Expected<void, std::string> PressTheOpenButton(const Ui::GameUiContext& co
     if (!TheShopIsReady(context.world))
     {
         // 0x5eaa3b: 0x555190 with the name of 0x78abb7c, which nobody writes (*inferred*, 08 P-C72).
-        const Items::InventoryServices& services = ServicesOf(context);
+        const Items::InventoryServices& services = Items::ServicesOrNone(context.inventory);
         if (!services.systemMessage)
             return Core::Unexpected(std::string("0x5eaa47: 0x555190 con el texto 1119 sin el chat"));
         return services.systemMessage(MissingPriceText, ErrorType);
@@ -618,7 +607,7 @@ Core::Expected<void, std::string> StepThePersonalShopWindow(const Ui::GameUiCont
     {
         const std::int32_t left = shops.windowX + box.left;
         const std::int32_t top = shops.windowY + box.top;
-        return InRect(context, left, top, left + box.width, top + box.height);
+        return Ui::MouseIn(context, left, top, left + box.width, top + box.height);
     };
     if (on(shops.layout.open) && click)
     {

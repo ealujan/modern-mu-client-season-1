@@ -11,6 +11,7 @@
 #include "Math/OriginalRotation.h"
 #include "Actors/ActorFlags.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Effects/ArrowEffects.h"
 #include "Skills/AttackSkillReads.h"
 #include "Combat/BlastEffectCalls.h"
@@ -79,16 +80,6 @@ constexpr std::uint32_t QuietFlag = 0x4000;
 // The joint of the decals that 0x534f90 removes (0x4fe3ce, 0x504876).
 constexpr std::int32_t FlameJoint = 0x10f;
 
-// 0x41ed10(sound, …): CL10 decides how it sounds (WorldState::LastSoundId in the game).
-void RequestTheSound(const Actors::CharacterStepContext& context, Audio::SoundId sound,
-                     const Kernel::ActorState* actor = nullptr)
-{
-    if (actor != nullptr && context.soundAt)
-        context.soundAt(sound, actor->position);
-    else if (context.soundRequest)
-        context.soundRequest(sound);
-}
-
 // 0x518cf0 of a high type (Effects/HighModelEffects) from a case: the error carries the skill and the slot.
 Core::Expected<void, std::string> CreateHighEffect(const Kernel::ModelEffectArguments& arguments, std::uint8_t skill,
                                                    std::size_t slot, const Actors::CharacterStepContext& context)
@@ -131,7 +122,7 @@ CreateTheSpirit(Kernel::ActorState& actor, const Actors::CharacterStepContext& c
         return Core::Unexpected(std::format("{:#x}: faltan los joints del frame (0x530860)", spirit.address));
     const Joints::JointKernels::CreationServices services{.playerBonePoint = {},
                                                           .soundRequest = [&context](Audio::SoundId sound)
-                                                          { RequestTheSound(context, sound); },
+                                                          { Actors::RequestTheSound(context, sound); },
                                                           .ownRecordDepth = &context.world.OwnRecordDepth(),
                                                           .ownVolley = &context.world.OwnCharacter().bytef04};
     const Kernel::JointRequest request{.type = Joints::JointFamilies::SpiritJoint,
@@ -212,7 +203,7 @@ Core::Expected<void, std::string> CallTheStorm(Kernel::ActorState& actor, const 
                                        .target = -1};
     if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random); !created.HasValue())
         return Core::Unexpected(std::format("0x4fe172: {}", created.Error()));
-    RequestTheSound(context, StormSound);
+    Actors::RequestTheSound(context, StormSound);
     return {};
 }
 
@@ -242,7 +233,7 @@ Core::Expected<void, std::string> RaiseTheInferno(const Kernel::ActorState& acto
                                        .target = -1};
     if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random); !created.HasValue())
         return Core::Unexpected(std::format("0x504b33: {}", created.Error()));
-    RequestTheSound(context, InfernoSound);
+    Actors::RequestTheSound(context, InfernoSound);
     return {};
 }
 
@@ -306,7 +297,7 @@ Core::Expected<void, std::string> SpinTheEnergy(Kernel::ActorState& actor, const
         if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random); !created.HasValue())
             return Core::Unexpected(std::format("{:#x}: {}", energy.address, created.Error()));
     }
-    RequestTheSound(context, Audio::SoundId{EnergySound});
+    Actors::RequestTheSound(context, Audio::SoundId{EnergySound});
     return {};
 }
 
@@ -371,7 +362,7 @@ Core::Expected<void, std::string> RaiseTheSpirals(Kernel::ActorState& actor,
                 return Core::Unexpected(std::format("{:#x}: {}", spiral.address, created.Error()));
         }
     }
-    RequestTheSound(context, SpiralSound, &actor);
+    Actors::RequestTheSound(context, SpiralSound, &actor);
     return {};
 }
 
@@ -397,7 +388,7 @@ Core::Expected<void, std::string> RaiseTheAuras(Kernel::ActorState& actor, const
         if (subtype != 7)
             from.z = static_cast<float>(static_cast<double>(from.z) - 10);
     }
-    RequestTheSound(context, RiseSound);
+    Actors::RequestTheSound(context, RiseSound);
     return {};
 }
 
@@ -445,7 +436,7 @@ Core::Expected<void, std::string> RingTheSpirits(Kernel::ActorState& actor, std:
             !made.HasValue())
             return made;
     }
-    RequestTheSound(context, Audio::SoundId{ring.sound});
+    Actors::RequestTheSound(context, Audio::SoundId{ring.sound});
     return {};
 }
 
@@ -538,7 +529,7 @@ Core::Expected<void, std::string> ShakeTheGround(Kernel::ActorState& actor, cons
         quake.itemType = &actor.word8c;
         quake.itemLevel = &actor.byte8e;
     }
-    RequestTheSound(context, QuakeSound);
+    Actors::RequestTheSound(context, QuakeSound);
     return {};
 }
 
@@ -581,7 +572,7 @@ Core::Expected<void, std::string> CastTheFlame(Kernel::ActorState& actor, const 
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         ++world.OwnCharacter().bytef04;
     }
-    RequestTheSound(context, FlameSound);
+    Actors::RequestTheSound(context, FlameSound);
     return {};
 }
 
@@ -694,7 +685,7 @@ Core::Expected<void, std::string> BindTheTarget(Kernel::ActorState& actor, std::
         !created.HasValue())
         return Core::Unexpected(std::format("{:#x}: {}", joint, created.Error()));
     constexpr Audio::SoundId BindSound{0x267};
-    RequestTheSound(context, BindSound);
+    Actors::RequestTheSound(context, BindSound);
     return {};
 }
 
@@ -723,7 +714,7 @@ Core::Expected<void, std::string> FreeTheTarget(Kernel::ActorState& actor, std::
                                      skill, slot, context);
         !made.HasValue())
         return made;
-    RequestTheSound(context, FreeSound);
+    Actors::RequestTheSound(context, FreeSound);
     return {};
 }
 
@@ -747,7 +738,8 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
                             : glm::vec3(1.0f);
     const auto swing = [&](std::size_t hand, std::uint32_t address) -> Core::Expected<void, std::string>
     {
-        const glm::vec3 point = Effects::ActorBonePoint(actor, actor.hands[hand].bone, glm::vec3(0.0f), context.world);
+        const glm::vec3 point =
+            Kernel::PublishedBonePoint(actor, actor.hands[hand].bone, glm::vec3(0.0f), context.world);
         if (auto made = CreateHighEffect({.type = DarkLordSkillEffect,
                                           .position = point,
                                           .angles = actor.angles,
@@ -779,8 +771,8 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
     }
     constexpr std::int32_t OtherSwingSound = 0x272;
     // 0x4feaae: skill 0x40 keeps o as origin.
-    RequestTheSound(context, skill == RaiseSkill ? Sound::DarkCriticalSound : Audio::SoundId{OtherSwingSound},
-                    skill == RaiseSkill ? &actor : nullptr);
+    Actors::RequestTheSound(context, skill == RaiseSkill ? Sound::DarkCriticalSound : Audio::SoundId{OtherSwingSound},
+                            skill == RaiseSkill ? &actor : nullptr);
     return {};
 }
 
@@ -938,7 +930,7 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
                                                const Guild::GuildState& guild)
 {
     constexpr Audio::SoundId AroundSound{0x27d};
-    RequestTheSound(context, AroundSound);
+    Actors::RequestTheSound(context, AroundSound);
     const auto targets = GatherTheTargets(actor, slot, skill, context, guild);
     if (!targets.HasValue())
         return Core::Unexpected(targets.Error());
@@ -984,7 +976,7 @@ Core::Expected<void, std::string> RaiseTheRings(Kernel::ActorState& actor, std::
             slot, context);
         !outer.HasValue())
         return outer;
-    RequestTheSound(context, RingSound, &actor);
+    Actors::RequestTheSound(context, RingSound, &actor);
     return {};
 }
 
@@ -1036,7 +1028,7 @@ Core::Expected<void, std::string> RainTheMeteors(Kernel::ActorState& actor, std:
             !created.HasValue())
             return created;
     }
-    RequestTheSound(context, MeteorSound);
+    Actors::RequestTheSound(context, MeteorSound);
     CountHeroVolley(actor, context);
     return {};
 }
@@ -1114,7 +1106,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                                          skill, slot, context);
             !made.HasValue())
             return made;
-        RequestTheSound(context, BreathSound);
+        Actors::RequestTheSound(context, BreathSound);
         return {};
     }
     case 0x29:
@@ -1124,7 +1116,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         const std::int32_t index = OwnSkillIndex(context, skill);
         if (auto made = CreateOwnedBlast(0xf3, actor.position, actor, index, context); !made.HasValue())
             return made;
-        RequestTheSound(context, Audio::SoundId{0x73});
+        Actors::RequestTheSound(context, Audio::SoundId{0x73});
         return {};
     }
     case 0x0a:
@@ -1142,7 +1134,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                     return Core::Unexpected(disturbed.Error());
             }
         }
-        RequestTheSound(context, Audio::SoundId{0x77});
+        Actors::RequestTheSound(context, Audio::SoundId{0x77});
         return {};
     case 0x28:
         // 0x4ff4c3: 0x518cf0(0xcb, o+0x10, o+0x1c, o+0xf4, 1, o, −1, …).
@@ -1153,7 +1145,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
             !circle.HasValue())
             return circle;
         context.world.StopSound(Audio::SoundId{0x92}, true); // 0x4ff4fe: rewinds before asking for 0x93.
-        RequestTheSound(context, Audio::SoundId{0x93});
+        Actors::RequestTheSound(context, Audio::SoundId{0x93});
         return {};
     case 0x26:
         return RainTheMeteors(actor, slot, skill, context);
@@ -1161,7 +1153,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         if (auto storm = DropTheIceStorm(actor, context); !storm.HasValue())
             return storm;
         CountHeroVolley(actor, context);
-        RequestTheSound(context, Audio::SoundId{0x90});
+        Actors::RequestTheSound(context, Audio::SoundId{0x90});
         return {};
     case 0x05:
         return CastTheFlame(actor, context);
@@ -1177,7 +1169,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
         storm.byte89 = static_cast<std::uint8_t>(index & 0xff);
         if (auto created = CreateWizard(0x500c49, storm, skill, slot, context); !created.HasValue())
             return created;
-        RequestTheSound(context, TwisterSound);
+        Actors::RequestTheSound(context, TwisterSound);
         return {};
     }
     case 0x0c:
@@ -1199,7 +1191,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                                          skill, slot, context);
             !made.HasValue())
             return made;
-        RequestTheSound(context, Sound::AquaFlashSound);
+        Actors::RequestTheSound(context, Sound::AquaFlashSound);
         return {};
     }
     case 0x0d:
@@ -1261,7 +1253,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                 return thin;
         }
         CountHeroVolley(actor, context);
-        RequestTheSound(context, Audio::SoundId{0x75});
+        Actors::RequestTheSound(context, Audio::SoundId{0x75});
         return {};
     }
     case 0x4c:
@@ -1280,7 +1272,7 @@ Core::Expected<void, std::string> StepTheHeadSkill(Kernel::ActorState& actor, st
                                          skill, slot, context);
             !made.HasValue())
             return Core::Unexpected("0x502975: " + made.Error());
-        RequestTheSound(context, ForceSound);
+        Actors::RequestTheSound(context, ForceSound);
         return {};
     }
     case 0x4b:
@@ -1304,7 +1296,7 @@ Core::Expected<void, std::string> LaunchThePierParts(const Kernel::ActorState& a
     constexpr std::size_t LaunchBone = 0;
     constexpr double Turn = 90.0, Halving = 2.0, Whole = 1.0; // 0x6b8948, 0x6b8818 and 0x6b87d4
     constexpr std::int16_t PierPart = 0x116, DarkLordSkillEffect = 0x117;
-    const glm::vec3 point = Effects::ActorBonePoint(actor, LaunchBone, LaunchOffset, context.world);
+    const glm::vec3 point = Kernel::PublishedBonePoint(actor, LaunchBone, LaunchOffset, context.world);
     const double yaw = static_cast<double>(actor.angles.z);
     glm::vec3 aim{0.0f, 0.0f, static_cast<float>(static_cast<double>(victim.boundsTop) / Whole)};
     const auto launch = [&](float z, std::uint32_t address) -> Core::Expected<void, std::string>
@@ -1349,7 +1341,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
     {
         // 0x504379..0x5043aa: 0x53e2b0(c, o, 0, 0x59fb80(+0x38e), 1, 0), the volley with no target; continues in 0x34
         // (0x5043b2).
-        const std::int32_t index = OwnSkillIndex(context, ReadTheSkill(actor, context.random));
+        const std::int32_t index = OwnSkillIndex(context, Actors::ReadTheSkill(actor, context.random));
         if (auto fired = Effects::FireTheArrow(actor, nullptr, slot, index, 1, 0, context); !fired.HasValue())
             return fired;
     }
@@ -1359,19 +1351,19 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
     {
         // 0x5043b2..0x5043fb and 0x504403..0x50444b: the first read is the skill of 0x53e2b0 and the second goes to
         // 0x59fb80; 0x53e2b0(c, o, 0, slot, 0, skill).
-        const std::uint8_t shot = ReadTheSkill(actor, context.random);
-        const std::int32_t index = OwnSkillIndex(context, ReadTheSkill(actor, context.random));
+        const std::uint8_t shot = Actors::ReadTheSkill(actor, context.random);
+        const std::int32_t index = OwnSkillIndex(context, Actors::ReadTheSkill(actor, context.random));
         return Effects::FireTheArrow(actor, nullptr, slot, index, 0, shot, context);
     }
     case 0x2e:
     {
         // 0x504453..0x5044b4: the same with the target, 0x53e2b0(c, o, target, slot, 0, skill), and sound 0x26e.
         constexpr Audio::SoundId BlastSound{0x26e};
-        const std::uint8_t shot = ReadTheSkill(actor, context.random);
-        const std::int32_t index = OwnSkillIndex(context, ReadTheSkill(actor, context.random));
+        const std::uint8_t shot = Actors::ReadTheSkill(actor, context.random);
+        const std::int32_t index = OwnSkillIndex(context, Actors::ReadTheSkill(actor, context.random));
         if (auto fired = Effects::FireTheArrow(actor, &victim, slot, index, 0, shot, context); !fired.HasValue())
             return fired;
-        RequestTheSound(context, BlastSound);
+        Actors::RequestTheSound(context, BlastSound);
         return {};
     }
     case 0x1a:
@@ -1444,7 +1436,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
         constexpr Audio::SoundId IceSound{0x78};
         if (actor.skillSucceeded != 0)
             victim.flags78 |= FrozenFlag;
-        RequestTheSound(context, IceSound);
+        Actors::RequestTheSound(context, IceSound);
         return {};
     }
     case 0x10:
@@ -1462,7 +1454,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
         if ((actor.flags78 & QuietFlag) != 0)
             return {};
         victim.flags78 |= ShieldFlag;
-        RequestTheSound(context, ShieldSound);
+        Actors::RequestTheSound(context, ShieldSound);
         if (context.joints.empty())
             return Core::Unexpected(std::format("0x504876: faltan los joints del juego (0x534f90) del lugar {}", slot));
         Actors::KillJointsOf(context.joints, FlameJoint, &victim, 0);
@@ -1503,7 +1495,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
         }
         if (actor.skillSucceeded != 0)
             victim.flags78 |= 1;
-        RequestTheSound(context, Audio::SoundId{0x22});
+        Actors::RequestTheSound(context, Audio::SoundId{0x22});
         return {};
     }
     case 0x02:
@@ -1514,7 +1506,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                 skill, slot, context);
             !created.HasValue())
             return created;
-        RequestTheSound(context, FireSound);
+        Actors::RequestTheSound(context, FireSound);
         return {};
     case 0x2d:
     {
@@ -1535,7 +1527,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                 !made.HasValue())
                 return Core::Unexpected(std::format("{:#x}: {}", Addresses[index], made.Error()));
         }
-        RequestTheSound(context, JavelinSound);
+        Actors::RequestTheSound(context, JavelinSound);
         return {};
     }
     case 0x49:
@@ -1555,7 +1547,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                                          skill, slot, context);
             !made.HasValue())
             return Core::Unexpected("0x504b80: " + made.Error());
-        RequestTheSound(context, DiveSound);
+        Actors::RequestTheSound(context, DiveSound);
         return {};
     }
     case 0x04:
@@ -1568,7 +1560,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                              skill, slot, context);
             !created.HasValue())
             return created;
-        RequestTheSound(context, FireSound);
+        Actors::RequestTheSound(context, FireSound);
         return {};
     case 0x0b:
     {
@@ -1598,7 +1590,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
         }
         if (auto created = wave(0x504cc0); !created.HasValue())
             return created;
-        RequestTheSound(context, WaveSound);
+        Actors::RequestTheSound(context, WaveSound);
         return {};
     }
     case 0x3c:
@@ -1623,7 +1615,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                 slot, context);
             !made.HasValue())
             return made;
-        RequestTheSound(context, WaveSound);
+        Actors::RequestTheSound(context, WaveSound);
         return {};
     }
     case 0x3d:
@@ -1658,7 +1650,7 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
                                          skill, slot, context);
             !made.HasValue())
             return Core::Unexpected(std::format("0x505053: {}", made.Error()));
-        RequestTheSound(context, Sound::MagicSound);
+        Actors::RequestTheSound(context, Sound::MagicSound);
         return {};
     }
     default:

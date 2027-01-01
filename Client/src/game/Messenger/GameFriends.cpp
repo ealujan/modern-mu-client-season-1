@@ -1,5 +1,6 @@
 #include "Messenger/GameFriends.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -47,12 +48,6 @@ constexpr std::size_t QuestionTitle = 991;
 constexpr std::size_t YesLabel = 1037;
 constexpr std::size_t NoLabel = 1038;
 
-// Up to the first '\0', as strlen and strcpy read it.
-std::string CString(std::string_view text)
-{
-    return std::string(text.substr(0, text.find('\0')));
-}
-
 } // namespace
 
 Core::Expected<std::string, std::string> MessengerText(const Tables::TextTable* texts, std::size_t index)
@@ -60,7 +55,7 @@ Core::Expected<std::string, std::string> MessengerText(const Tables::TextTable* 
     const std::optional<std::string_view> text = Ui::TextAt(texts, index);
     if (!text)
         return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
-    return CString(*text);
+    return std::string(Core::UpToNul(*text));
 }
 
 // 0x555190("", text, 1): the empty name is the string 0x6e57a4 in 0x491080 and the .bss ones 0x5767a94 and 0x5767a98
@@ -79,15 +74,16 @@ Ui::OldWindowTexts OldWindowTextsOf(const Tables::TextTable* texts)
     const auto at = [texts](std::size_t index)
     {
         const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-        return text ? CString(*text) : std::string();
+        return text ? std::string(Core::UpToNul(*text)) : std::string();
     };
-    return Ui::OldWindowTexts{.notice = at(NoticeTitle),
-                              .question = at(QuestionTitle),
-                              .yes = at(YesLabel),
-                              .no = at(NoLabel),
-                              .lookup = at,
-                              .recordLookup = [texts](std::size_t index)
-                              { return CString(Ui::RecordAt(texts, index).value_or(std::string_view{})); }};
+    return Ui::OldWindowTexts{
+        .notice = at(NoticeTitle),
+        .question = at(QuestionTitle),
+        .yes = at(YesLabel),
+        .no = at(NoLabel),
+        .lookup = at,
+        .recordLookup = [texts](std::size_t index)
+        { return std::string(Core::UpToNul(Ui::RecordAt(texts, index).value_or(std::string_view{}))); }};
 }
 
 Protocol::Outgoing FriendPacketOf(const Ui::FriendSend& send)

@@ -814,7 +814,7 @@ TEST_F(ViewportPlayersTest, FinishingTheTransformedWalksOrRaisesItsCircleWhenItA
     const CrtRandom arrivedRandom = game->cloth.random;
     game->cloth.random = expected;
     const auto resources = game->Resources();
-    ASSERT_TRUE(Client::Actors::DressTransitionHero(Client::Actors::PublishedHero(resources), resources).HasValue());
+    ASSERT_TRUE(Client::Actors::DressTransitionHero(resources.world.Hero(), resources).HasValue());
     EXPECT_EQ(arrivedRandom.State(), game->cloth.random.State());
 }
 

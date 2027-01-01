@@ -1,5 +1,6 @@
 #include "Protocol/Items/FloorItems.h"
 
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
@@ -55,15 +56,9 @@ constexpr Network::PacketLayout StatFruitLayout{
 constexpr Network::PacketLayout ShortStatFruitLayout{
     {Network::PacketType::C1, StatFruitOpcode, std::nullopt}, FruitResult::End, 0x4de500};
 
-std::uint16_t ReadKey(std::span<const std::byte, KeySize> bytes)
-{
-    return static_cast<std::uint16_t>((std::to_integer<std::uint16_t>(bytes[0]) << 8) |
-                                      std::to_integer<std::uint16_t>(bytes[1]));
-}
-
 FloorItemEntry ReadCreateEntry(std::span<const std::byte, CreateEntrySize> bytes)
 {
-    FloorItemEntry entry{.key = ReadKey(bytes.first<KeySize>()),
+    FloorItemEntry entry{.key = Core::U16BeAt(bytes.first<KeySize>(), 0),
                          .x = std::to_integer<std::uint8_t>(bytes[KeySize]),
                          .y = std::to_integer<std::uint8_t>(bytes[KeySize + 1])};
     std::ranges::copy(bytes.subspan<KeySize + 2, Items::ItemDataSize>(), entry.item.begin());
@@ -84,9 +79,11 @@ Core::Expected<FloorItemsCreate, Network::ProtocolError> ReadFloorItemsCreate(co
 Core::Expected<FloorItemsDelete, Network::ProtocolError> ReadFloorItemsDelete(const Network::Packet& packet)
 {
     return Network::ReadPacket(packet, FloorItemsDeleteLayout,
-                               [](Network::LayoutReader& reader) {
+                               [](Network::LayoutReader& reader)
+                               {
                                    return FloorItemsDelete{Network::ReadList<KeySize>(
-                                       reader, ListCount::End, reader.Read<ListCount>(), ReadKey)};
+                                       reader, ListCount::End, reader.Read<ListCount>(),
+                                       [](std::span<const std::byte, KeySize> key) { return Core::U16BeAt(key, 0); })};
                                });
 }
 

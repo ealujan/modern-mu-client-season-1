@@ -1,9 +1,10 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
 #include "Combat/ActorCombat.h"
+#include "Models/LogicalAccess.h"
 #include "Skills/HeroSkills.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,15 +38,19 @@ namespace Client::Skills
 // (without the model library, like 0x5650c0's context from MoveHero).
 [[nodiscard]] Combat::ActorCombatContext CombatContextOf(const HeroSkillContext& context);
 
+// An access to the own record, and one to the entry of `skill` in Skill.bmd's table.
+[[nodiscard]] Models::LogicalAccess OwnAccess(const HeroSkillContext& context);
+[[nodiscard]] Models::LogicalAccess EntryAccess(const HeroSkillContext& context, std::uint8_t skill);
+
+// 0x561c50 (Items::CheckTheArrows) with the context's services, or without them.
+[[nodiscard]] Core::Expected<bool, std::string> TheQuiverHasArrows(const HeroSkillContext& context);
+
+// The mount of +0x318 outside the safe zone (+0x3e2).
+[[nodiscard]] bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount);
+
 // `actor`'s pool slot (0x743a16c), or the pool size if it is not one of its characters (0x558eb0 compares it with the
 // published hero).
 [[nodiscard]] std::size_t SlotOf(const Kernel::WorldState& world, const Kernel::ActorState& actor);
-
-// The character's logical cell (+0x41c or +0x420) opened, read and closed: 4 rand() if its count returns to 0
-// (0x40b570 and 0x412890 or 0x40b800, 0x412810 and 0x4e7e40 inline).
-[[nodiscard]] std::uint8_t ReadTheSkillCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random);
-
-[[nodiscard]] bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last);
 
 // 0x69fd3c's low byte, or nothing where ftol leaves the portable profile.
 [[nodiscard]] std::optional<std::uint8_t> LowByteOf(double value);

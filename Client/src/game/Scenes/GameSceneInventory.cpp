@@ -1,13 +1,12 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/InventoryWindows.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
 #include <memory>
@@ -18,20 +17,12 @@ namespace Client::Scenes
 {
 namespace
 {
-// The Right canvas where the inventory is laid out and drawn: the drawn screen's in a draw, the last drawn one's in a
-// step (GameFrame::screen, the 640 x 480 reference before the first draw).
-Render::CanvasTransform RightCanvasOf(const GameFrame& frame)
-{
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-}
-
 // A layer of the inventory at its point of the frame: the view shown on the Right canvas and, in a draw, its document
 // drawn there, over what came before it and under what follows.
 void ShowTheInventoryLayer(const GameFrame& frame, GameGui::InventoryWindows& windows, Hud::InventoryLayer layer,
                            const Hud::InventoryView& view)
 {
-    const Render::CanvasTransform right = RightCanvasOf(frame);
+    const Render::CanvasTransform right = CanvasOf(frame, Render::Canvas::Right);
     windows.Show(layer, view, right);
     if (frame.canvas == nullptr)
         return;
@@ -56,7 +47,7 @@ Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame)
     frame.inventory = std::move(opened).Value();
     GameGui::InventoryWindows& windows = *frame.inventory;
     auto place = [&frame, &windows](const Hud::InventoryView& view)
-    { return windows.Place(view, RightCanvasOf(frame)); };
+    { return windows.Place(view, CanvasOf(frame, Render::Canvas::Right)); };
     auto show = [&frame, &windows](Hud::InventoryLayer layer, const Hud::InventoryView& view)
     { ShowTheInventoryLayer(frame, windows, layer, view); };
     frame.context.world->States().inventoryPorts =

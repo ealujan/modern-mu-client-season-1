@@ -96,13 +96,6 @@ bool Inside(const Ui::GameUiContext& context, const Kernel::LayoutBox& box)
            context.mouseY < box.top + box.height;
 }
 
-// 0x7d36874 and 0x7d366d4 at 0.
-void ConsumeTheClick(Kernel::MouseState& mouse)
-{
-    mouse.leftHeld = false;
-    mouse.pendingClick = false;
-}
-
 // The button under the mouse with the click, walked in their order as 0x44b580 and 0x44b972 walk them.
 std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::span<const Kernel::LayoutBox> buttons)
 {
@@ -299,13 +292,13 @@ Core::Expected<void, std::string> StepTheTrainerMenu(const Ui::GameUiContext& co
     {
         if (!Inside(context, layout.smallClose) || !context.world.Mouse().pendingClick)
             return {};
-        ConsumeTheClick(context.world.Mouse());
+        Kernel::SpendTheClick(context.world.Mouse());
         auto closed = CloseTheTrainer(context.world, context.inventory, context.sendNpcWindow);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
         return {};
     }
-    ConsumeTheClick(context.world.Mouse());
+    Kernel::SpendTheClick(context.world.Mouse());
     if (*pressed == RecoveryButton)
     {
         // 0x449960.
@@ -333,13 +326,13 @@ Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& co
     {
         if (!Inside(context, layout.smallClose) || !mouse.pendingClick)
             return {};
-        ConsumeTheClick(mouse);
+        Kernel::SpendTheClick(mouse);
         auto closed = CloseTheTrainer(context.world, context.inventory, context.sendNpcWindow);
         if (!closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
         return {};
     }
-    ConsumeTheClick(mouse);
+    Kernel::SpendTheClick(mouse);
     const Pet& pet = Pets[*pressed];
     auto quoted =
         QuoteThePetRecovery(PetQuoteContext{.world = context.world,
@@ -378,7 +371,7 @@ Core::Expected<void, std::string> StepTheTrainerBox(const Ui::GameUiContext& con
         context.world.GameUi().mouseOnUi = 1;
     if (Inside(context, layout.mix) && mouse.pendingClick)
     {
-        ConsumeTheClick(mouse);
+        Kernel::SpendTheClick(mouse);
         const std::uint8_t kind = context.world.Panels().delegated.field724584;
         if (kind == HorseMix || kind == RavenMix)
         {
@@ -392,7 +385,7 @@ Core::Expected<void, std::string> StepTheTrainerBox(const Ui::GameUiContext& con
     }
     if (Inside(context, layout.boxClose) && mouse.pendingClick)
     {
-        ConsumeTheClick(mouse);
+        Kernel::SpendTheClick(mouse);
         // 0x44d661: 0x65cae0(0x8000, 0).
         if (auto closed = panels.Close(Ui::TrainerPanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());

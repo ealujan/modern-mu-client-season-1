@@ -55,11 +55,6 @@ Kernel::ActorState* FindActor(Kernel::WorldState& world, std::uint16_t key)
     }
     return nullptr;
 }
-void WriteCell(std::uint8_t value, std::uint8_t& cell, std::uint8_t& depth, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    cell = value;
-} // namespace Client::Actors::In
 Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorState& actor,
                                                           const Kernel::WorldEntryResources& resources)
 {
@@ -242,8 +237,8 @@ Core::Expected<void, std::string> ApplyWalkReply(const Protocol::Movement::Walk&
     {
         if (actor->movement != 0)
             return {};
-        WriteCell(reply.cell.x, actor->cellX, actor->cellXAccesses, resources.cloth.random);
-        WriteCell(reply.cell.y, actor->cellY, actor->cellYAccesses, resources.cloth.random);
+        Models::WriteProtected(reply.cell.x, actor->cellX, actor->cellXAccesses, resources.cloth.random);
+        Models::WriteProtected(reply.cell.y, actor->cellY, actor->cellYAccesses, resources.cloth.random);
         return {};
     }
     actor->targetX = reply.cell.x;

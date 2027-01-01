@@ -2,6 +2,7 @@
 
 #include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/CharacterClass.h"
@@ -68,11 +69,6 @@ constexpr double ByteScale = static_cast<double>(std::bit_cast<float>(std::uint3
 constexpr double HalfTurn = Math::HalfTurnAsDouble;                                                     // [0x6b86bc]
 constexpr double WalkReach = static_cast<double>(std::bit_cast<float>(std::uint32_t{0x3f99999a}));      // [0x6b8bb0]
 
-Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
-{
-    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-}
-
 SkillDelayContext DelaysOf(const HeroSkillContext& context)
 {
     return SkillDelayContext{.world = context.world, .random = context.random, .skills = context.skills};
@@ -137,7 +133,7 @@ bool UsableHere(std::uint8_t skill, const Kernel::ActorState& published, const H
     // 0x581a71..0x581ab1: in Chaos Castle, the listed ones cannot; outside, 0x3e checks the horse again.
     if (context.world.CurrentMap() >= FirstChaosCastleMap && context.world.CurrentMap() <= LastChaosCastleMap)
     {
-        if (skill == 0x3e || skill == 0x31 || InClosedRange(skill, 0x78, 0x7b) || skill == 0x4c)
+        if (skill == 0x3e || skill == 0x31 || Core::IsWithin(skill, 0x78, 0x7b) || skill == 0x4c)
             usable = false;
     }
     else if (skill == 0x3e && HorseDurability(context) == 0)
@@ -552,7 +548,7 @@ Core::Expected<void, std::string> WalkTowardsTheTarget(Kernel::ActorState& hero,
 {
     const Cells cells = ReadTheCells(hero, context.random);
     const auto reach = static_cast<float>(static_cast<double>(context.movement.selectedSkillRange) * WalkReach);
-    if (!InClosedRange(targetX, 0, 0xff) || !InClosedRange(targetY, 0, 0xff))
+    if (!Core::IsWithin(targetX, 0, 0xff) || !Core::IsWithin(targetY, 0, 0xff))
         return {};
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)

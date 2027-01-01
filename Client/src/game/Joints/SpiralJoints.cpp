@@ -47,11 +47,6 @@ bool Orbits(std::int32_t subtype)
     return subtype >= 5 && subtype <= 7;
 }
 
-glm::vec3 Sum(const glm::vec3& first, const glm::vec3& second)
-{
-    return {F32(D(first.x) + D(second.x)), F32(D(first.y) + D(second.y)), F32(D(first.z) + D(second.z))};
-}
-
 glm::vec3 Difference(const glm::vec3& first, const glm::vec3& second)
 {
     return {F32(D(first.x) - D(second.x)), F32(D(first.y) - D(second.y)), F32(D(first.z) - D(second.z))};
@@ -69,7 +64,8 @@ Core::Expected<Math::OriginalMatrix, std::string> Rise(Kernel::JointState& joint
     const auto matrix = OriginalAngleMatrix(joint.angles);
     if (auto appended = JointKernels::AppendJointTail(joint, matrix); !appended.HasValue())
         return Core::Unexpected(appended.Error());
-    joint.pathIncrement = Sum(OriginalVectorRotate({0, joint.speed, 0}, matrix), joint.pathIncrement);
+    joint.pathIncrement =
+        Math::OriginalVectorAdd(OriginalVectorRotate({0, joint.speed, 0}, matrix), joint.pathIncrement);
     return matrix;
 }
 
@@ -109,8 +105,9 @@ Core::Expected<void, std::string> StepTheSpiral(Kernel::JointState& joint)
         joint.targetPosition.y = F32(D(joint.targetPosition.y) - Turn);
         const auto turn = OriginalAngleMatrix({0, joint.targetPosition.y, joint.angles.z});
         const glm::vec3 offset = OriginalVectorRotate({0, 0, joint.targetPosition.x}, turn);
-        joint.position = joint.subtype == 3 || joint.subtype == 4 ? Difference(joint.pathIncrement, offset)
-                                                                  : Sum(offset, joint.pathIncrement);
+        joint.position = joint.subtype == 3 || joint.subtype == 4
+                             ? Difference(joint.pathIncrement, offset)
+                             : Math::OriginalVectorAdd(offset, joint.pathIncrement);
         joint.speed = F32(D(joint.speed) - Brake);
         joint.targetPosition.x = F32(D(joint.targetPosition.x) - Shrink);
     }
@@ -128,13 +125,14 @@ Core::Expected<void, std::string> TraceTheSegment(Kernel::JointState& joint, con
     constexpr double HalfLight = 0.5;                                                 // 0x6b882c
     constexpr std::uint16_t Glint = 0x60f;                                            // 0x53bdf8
     // 0x53bcbe..0x53bd05: the path advances by the velocity rotated by the bone.
-    joint.pathIncrement = Sum(OriginalVectorRotate(velocity, matrix), joint.pathIncrement);
+    joint.pathIncrement = Math::OriginalVectorAdd(OriginalVectorRotate(velocity, matrix), joint.pathIncrement);
     // 0x53bce8..0x53bd22: the /5 and /7 turn 40 to one side, the /6 to the other.
     const double turned = D(joint.targetPosition.y);
     joint.targetPosition.y = F32(joint.subtype % 2 != 0 ? turned + Swing : turned - Swing);
     // 0x53bd25..0x53bd96: the position, (0, 0, radius) rotated by (+0x5c, 0, 0) over the path.
     const auto turn = OriginalAngleMatrix({joint.targetPosition.y, 0.0f, 0.0f});
-    joint.position = Sum(OriginalVectorRotate({0.0f, 0.0f, joint.targetPosition.x}, turn), joint.pathIncrement);
+    joint.position =
+        Math::OriginalVectorAdd(OriginalVectorRotate({0.0f, 0.0f, joint.targetPosition.x}, turn), joint.pathIncrement);
     // 0x53bda1: 0x535520 with the bone matrix.
     if (auto appended = JointKernels::AppendJointTail(joint, matrix); !appended.HasValue())
         return appended;
@@ -217,7 +215,8 @@ void CreateTheTurningSpiral(Kernel::JointState& joint, std::int32_t subtype, Crt
         joint.volley = 0;
     joint.life += joint.volley;
     const auto matrix = OriginalAngleMatrix(joint.targetPosition);
-    joint.position = Sum(OriginalVectorRotate({0, 0, joint.targetPosition.x}, matrix), joint.pathIncrement);
+    joint.position =
+        Math::OriginalVectorAdd(OriginalVectorRotate({0, 0, joint.targetPosition.x}, matrix), joint.pathIncrement);
 }
 
 void CreateTheStillSpiral(Kernel::JointState& joint, const Kernel::JointRequest& request, std::int32_t subtype)

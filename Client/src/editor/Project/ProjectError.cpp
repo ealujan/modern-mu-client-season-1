@@ -2,7 +2,10 @@
 
 #include "Data/DataError.h"
 
+#include <filesystem>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Project
 {
@@ -22,5 +25,10 @@ std::string_view DataErrorName(Data::DataError error)
         break;
     }
     return "InvalidData";
+}
+
+ProjectError MakeError(ProjectErrorKind kind, const std::filesystem::path& path, std::string message)
+{
+    return {kind, std::move(message), path, {}};
 }
 } // namespace Client::Project

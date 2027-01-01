@@ -1,8 +1,9 @@
 #include "Protocol/Messenger/Letters.h"
 
+#include "Core/Bytes.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Network/WireText.h"
-#include "Network/Delivery.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
@@ -10,7 +11,6 @@
 #include "Network/PacketLayout.h"
 #include "Network/PacketWriter.h"
 #include "Network/ProtocolError.h"
-#include "Network/Xor32Packet.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
 
@@ -51,34 +51,18 @@ using DeleteIndex = Network::Field<std::uint16_t, 4>;
 constexpr Network::PacketLayout LetterDeleteResultLayout{
     {Network::PacketType::C1, LetterDeleteOpcode, std::nullopt}, DeleteIndex::End, 0x4dcd90};
 
-std::uint16_t U16At(std::span<const std::byte> bytes, std::size_t at)
-{
-    return static_cast<std::uint16_t>(std::to_integer<std::uint16_t>(bytes[at]) |
-                                      (std::to_integer<std::uint16_t>(bytes[at + 1]) << 8U));
-}
-
-std::uint8_t U8At(std::span<const std::byte> bytes, std::size_t at)
-{
-    return std::to_integer<std::uint8_t>(bytes[at]);
-}
-
 // strncpy of `size` to a zeroed buffer: up to the first '\0'.
 Network::WireText TextAt(std::span<const std::byte> bytes, std::size_t at, std::size_t size)
 {
     return Network::TextField(bytes.subspan(at, size));
 }
 
-// A C2 with the XOR32 from byte 4, which the Connection encrypts as a C4.
-Outgoing EncryptedC2(const Network::PacketWriter& writer)
-{
-    return {Network::Xor32Encode(writer.Finish().Value()), Network::Delivery::Encrypted};
-}
 } // namespace
 
 std::vector<std::byte> FixedText(std::string_view text, std::size_t size)
 {
     std::vector<std::byte> bytes(size, std::byte{0});
-    const std::string_view cut = text.substr(0, text.find('\0'));
+    const std::string_view cut = Core::UpToNul(text);
     for (std::size_t at = 0; at < size && at < cut.size(); ++at)
         bytes[at] = static_cast<std::byte>(cut[at]);
     return bytes;
@@ -118,12 +102,12 @@ Core::Expected<LetterRead, Network::ProtocolError> ReadLetterCopy(std::span<cons
 {
     if (bytes.size() < ReadHeaderSize)
         return Core::Unexpected(Network::ProtocolError::TooShort);
-    LetterRead letter{.index = U16At(bytes, 4),
-                      .length = U16At(bytes, 6),
-                      .portraitClass = U8At(bytes, 8),
+    LetterRead letter{.index = Core::U16LeAt(bytes, 4),
+                      .length = Core::U16LeAt(bytes, 6),
+                      .portraitClass = Core::U8At(bytes, 8),
                       .equipment = {},
-                      .direction = U8At(bytes, 0x1a),
-                      .action = U8At(bytes, 0x1b),
+                      .direction = Core::U8At(bytes, 0x1a),
+                      .action = Core::U8At(bytes, 0x1b),
                       .body = {},
                       .copy = {}};
     // 0x4dcb8a: pkt[0x1c + length] = 0 without looking at the size. A body that fills the packet exactly (the C5 sends

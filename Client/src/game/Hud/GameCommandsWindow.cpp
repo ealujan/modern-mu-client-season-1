@@ -74,8 +74,6 @@ constexpr double NameCardOffset = 5.0;
 // 0x40a668..0x40a676: the corner the drawing sets.
 constexpr std::int32_t WindowLeft = 0x1c2;
 constexpr std::int32_t WindowTop = 0;
-// 0x40a573..0x40a57d.
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x40a553..0x40a56b
 constexpr Audio::SoundId FirstCloseSound = Sound::ButtonClickSound;
 constexpr Audio::SoundId SecondCloseSound = Sound::CreateWindowSound;
@@ -97,12 +95,6 @@ constexpr std::size_t HelpBufferSize = 100;
 constexpr std::uint8_t RefusedState = 0;
 constexpr std::uint8_t NotMasterState = 0xff;
 constexpr std::uint8_t NotMemberState = 0xfe;
-
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
 
 using Math::F32;
 using Math::Truncate;
@@ -541,7 +533,7 @@ Core::Expected<void, std::string> RunTheCommand(const Ui::GameUiContext& context
 // under 100 bytes, sprintf copies it as is; with a '%' or longer, it stops (Q-C650).
 Core::Expected<std::string_view, std::string> CloseHelpOf(const Ui::GameHudContext& context)
 {
-    auto format = TextOf(context, CloseHelpText, "0x40a85b");
+    auto format = Ui::TextOrError(context.texts, CloseHelpText, "0x40a85b");
     if (!format.HasValue())
         return format;
     const std::string_view text = format.Value();
@@ -607,8 +599,7 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
         if (mouseX > left && mouseX < left + box.width && mouseY > top && mouseY < top + box.height &&
             mouse.pendingClick)
         {
-            mouse.pendingClick = false;
-            mouse.leftHeld = false;
+            Kernel::SpendTheClick(mouse);
             delegated.commandsWindow.chosen = static_cast<std::int32_t>(command);
         }
     }
@@ -619,8 +610,8 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
     mouse.pendingClick = false;
     context.world.RequestSound(FirstCloseSound);
     context.world.RequestSound(SecondCloseSound);
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    // 0x40a573..0x40a57d.
+    Kernel::HoldTheWalk(mouse);
     Ui::ResetTheCommands(delegated);
     return {};
 }
@@ -652,7 +643,7 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
         name.kind = chosen ? "elegido" : "encima";
         name.pressed = context.world.Mouse().pendingClick;
     }
-    auto text = TextOf(context, CommandTexts[command - 1], "0x40a9f6");
+    auto text = Ui::TextOrError(context.texts, CommandTexts[command - 1], "0x40a9f6");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
@@ -727,7 +718,7 @@ Core::Expected<void, std::string> FillTheCommandNotice(Ui::GameHudContext& conte
     }
     if (notice == 0)
         return {};
-    auto text = TextOf(context, notice, "0x40ac6c");
+    auto text = Ui::TextOrError(context.texts, notice, "0x40ac6c");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
@@ -742,7 +733,7 @@ Core::Expected<void, std::string> FillTheCommandNotice(Ui::GameHudContext& conte
 Core::Expected<void, std::string> FillTheTitleAndButtons(Ui::GameHudContext& context,
                                                          const Ui::CommandsWindowState& window, CommandsView& view)
 {
-    auto title = TextOf(context, TitleText, "0x40a6ed");
+    auto title = Ui::TextOrError(context.texts, TitleText, "0x40a6ed");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);

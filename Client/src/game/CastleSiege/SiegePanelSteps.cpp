@@ -5,9 +5,9 @@
 #include "Ui/GameKeys.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameUiContext.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
-#include "Ui/WindowZones.h"
 #include "Ui/GameUiState.h"
 #include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/SiegePanelState.h"
@@ -15,7 +15,6 @@
 #include "Math/Ftol.h"
 #include "CastleSiege/CastleSiegeState.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <bit>
 #include <string>
@@ -31,15 +30,6 @@ constexpr std::uint8_t NoCommand = 3;
 bool Inside(std::int32_t x, std::int32_t y, const Ui::Rect& box)
 {
     return box.x <= x && x <= box.x + box.width && box.y <= y && y <= box.y + box.height;
-}
-Ui::Rect Zone(const CastleSiegeState& castle, std::string_view zone, Ui::Rect original, int index = -1)
-{
-    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)), zone, index, original);
-}
-void ConsumeLeft(Kernel::WorldState& world)
-{
-    world.Mouse().pendingClick = false;
-    world.Mouse().leftHeld = false;
 }
 Core::Expected<void, std::string> SendCommand(const Ui::GameUiContext& context,
                                               const CastleSiege::SiegePanelState& panel)
@@ -62,12 +52,12 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiegeState& castle)
         return false;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
-    const Ui::Rect whole = Zone(castle, "panel", SiegePanelBox(panel.x, panel.y));
+    const Ui::Rect whole = SiegeZone(castle, SiegeLayer::Panel, "panel", SiegePanelBox(panel.x, panel.y));
     if (whole.x < x && x <= whole.x + whole.width && whole.y < y && y < whole.y + whole.height)
         context.world.GameUi().mouseOnUi = 1;
     if (!context.world.Mouse().pendingClick)
         return true;
-    if (Inside(x, y, Zone(castle, "zoom", SiegeZoomBox(panel.x, panel.y))))
+    if (Inside(x, y, SiegeZone(castle, SiegeLayer::Panel, "zoom", SiegeZoomBox(panel.x, panel.y))))
     {
         panel.page = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(panel.page) + 1u);
         if (panel.page >= 3)
@@ -77,7 +67,7 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiegeState& castle)
     }
     else
     {
-        if (!Inside(x, y, Zone(castle, "opacidad-clic", SiegeOpacityBox(panel.x, panel.y))))
+        if (!Inside(x, y, SiegeZone(castle, SiegeLayer::Panel, "opacidad-clic", SiegeOpacityBox(panel.x, panel.y))))
             return true;
         const double sum = static_cast<double>(panel.alpha) + static_cast<double>(0.1f);
         panel.alpha = static_cast<float>(sum);
@@ -87,7 +77,7 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiegeState& castle)
         else if (!(sum >= 0.5))
             panel.alpha = 1.0f;
     }
-    ConsumeLeft(context.world);
+    Kernel::SpendTheClick(context.world.Mouse());
     return true;
 }
 
@@ -98,11 +88,13 @@ void ChooseOrder(const Ui::GameUiContext& context, CastleSiegeState& castle)
     for (std::uint8_t command = 0; command < 3; ++command)
     {
         const Ui::Rect original = SiegeOrderBox(panel.x, panel.y, SiegeMenuTop(panel.selected), command);
-        const Ui::Rect box = panel.menuRow == panel.selected ? Zone(castle, "orden", original, command) : original;
+        const Ui::Rect box = panel.menuRow == panel.selected
+                                 ? SiegeZone(castle, SiegeLayer::Panel, "orden", original, command)
+                                 : original;
         if (Inside(context.mouseX, context.mouseY, box))
         {
             panel.command = command;
-            ConsumeLeft(context.world);
+            Kernel::SpendTheClick(context.world.Mouse());
             return;
         }
     }
@@ -114,7 +106,7 @@ bool ChooseCommand(const Ui::GameUiContext& context, CastleSiegeState& castle)
     CastleSiege::SiegePanelState& panel = castle.siegePanel;
     for (std::uint8_t row = 0; row < 7; ++row)
     {
-        const Ui::Rect box = Zone(castle, "fila", SiegeRowBox(panel.x, panel.y, row), row);
+        const Ui::Rect box = SiegeZone(castle, SiegeLayer::Panel, "fila", SiegeRowBox(panel.x, panel.y, row), row);
         if (!Inside(context.mouseX, context.mouseY, box))
             continue;
         panel.command = NoCommand;
@@ -135,7 +127,7 @@ Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context,
 {
     CastleSiege::SiegePanelState& panel = castle.siegePanel;
     // The map's side is its scale: a skin moves the box and does not resize it.
-    Ui::Rect map = Zone(castle, "mapa", SiegeMapBox(panel.x, panel.y));
+    Ui::Rect map = SiegeZone(castle, SiegeLayer::Panel, "mapa", SiegeMapBox(panel.x, panel.y));
     map.width = map.height = SiegeMapSide;
     if (!Inside(context.mouseX, context.mouseY, map) || panel.selected == 0 || panel.selected >= 8 ||
         panel.command == NoCommand)
@@ -152,7 +144,7 @@ Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context,
             return sent;
         panel.command = NoCommand;
         panel.selected = 0;
-        ConsumeLeft(context.world);
+        Kernel::SpendTheClick(context.world.Mouse());
         return {};
     }
     if (context.world.GameUi().rightClick)

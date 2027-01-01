@@ -14,10 +14,12 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstdint>
+#include <format>
 #include <functional>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Client::Crt
@@ -66,6 +68,18 @@ struct BodyPassArgs
 // A pass's values from the character: +0x174, +0x64, +0x68, +0x6c (ActorState::textureU), +0x70 (at 0: only the spawn
 // writes it), +0x58 and texture −1.
 [[nodiscard]] BodyPassArgs ActorPassArgs(const Kernel::ActorState& actor);
+
+[[nodiscard]] inline Core::Unexpected<std::string> Cut(std::string_view address, std::string_view what,
+                                                       std::uint16_t type)
+{
+    return Core::Unexpected(std::format("{}: {} (el tipo {:#x}) no está portado", address, what, type));
+}
+
+[[nodiscard]] inline BodyPassArgs WithTexture(BodyPassArgs args, std::int32_t texture)
+{
+    args.texture = texture;
+    return args;
+}
 
 // The shared model while 0x6002e0 draws it: the color (+0x48..+0x50), the +0x88 (unlit and with the UV scrolled; 0xff
 // is nullopt), the per-vertex light (+0x44) and the meshes 0x4ebc80 left on the character's bones.

@@ -9,7 +9,6 @@
 #include "Kernel/DrawTailState.h"
 #include "Kernel/KalimaWater.h"
 #include "Kernel/WorldState.h"
-#include "Maps/MapId.h"
 #include "Protocol/Outgoing.h"
 #include "Models/IModelLibrary.h"
 #include "Models/Cloth.h"
@@ -35,7 +34,6 @@
 #include <functional>
 #include <ratio>
 #include <span>
-#include <string>
 #include <utility>
 
 namespace Client::Scenes
@@ -73,11 +71,6 @@ float WorldClockOf(const GameFrame& frame)
     if (frame.context.clock == nullptr)
         return 0.0f;
     return static_cast<float>(std::chrono::duration<double, std::milli>(frame.context.clock->Now()).count());
-}
-
-std::string MapText(Maps::MapId map)
-{
-    return "mapa " + std::to_string(Maps::Number(map));
 }
 
 std::function<void(Protocol::Outgoing)> WorldSendOf(Session::ServerSession* session)

@@ -64,11 +64,6 @@ constexpr float HiddenAlpha = 0.0f;
 
 using Math::F32;
 
-// x + v on the x87: the exact integer, the helper's float and a single rounding to float at the fstp.
-float Shifted(int by, float value)
-{
-    return F32(static_cast<double>(by) + static_cast<double>(value));
-}
 } // namespace
 
 Core::Expected<bool, std::string> InTheRidersSafeCell(const HelperStepContext& context, const Kernel::ActorState& rider,
@@ -140,7 +135,8 @@ Core::Expected<void, std::string> ScatterTheDust(const Kernel::HelperState& help
     const int x = (random.Next() % DustSpread) - DustSpreadCentre;
     const int y = (random.Next() % DustSpread) - DustSpreadCentre;
     const int z = (random.Next() % DustHeight) - DustHeightCentre;
-    const glm::vec3 place(Shifted(x, helper.position.x), Shifted(y, helper.position.y), Shifted(z, helper.position.z));
+    const glm::vec3 place(Math::Shifted(x, helper.position.x), Math::Shifted(y, helper.position.y),
+                          Math::Shifted(z, helper.position.z));
     const Maps::MapId map = context.world.CurrentMap();
     if (map == IcarusMap)
     {
@@ -161,7 +157,7 @@ Core::Expected<void, std::string> PuffTheIcarusDust(const glm::vec3& base, const
         const int x = (random.Next() % PuffSpread) - PuffCentre;
         const int y = (random.Next() % PuffSpread) - PuffCentre;
         const int z = (random.Next() % PuffHeight) - PuffHeightCentre;
-        const glm::vec3 puff(Shifted(x, base.x), Shifted(y, base.y),
+        const glm::vec3 puff(Math::Shifted(x, base.x), Math::Shifted(y, base.y),
                              F32((static_cast<double>(z) + static_cast<double>(base.z)) - PuffSink));
         if (auto emitted = EmitHelperParticle(context, Particles::BreathParticle, DustSubtype, puff, angles,
                                               HelperDustLight, address);

@@ -55,6 +55,7 @@
 #include "Kernel/QuickSlots.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/MouseState.h"
 
 #include <algorithm>
 #include <array>
@@ -74,8 +75,6 @@ namespace
 {
 // 0x41ed10(0x19, 0, 0)
 constexpr Audio::SoundId DialogSound = Sound::ButtonClickSound;
-// 0x6c8dcc
-constexpr std::int32_t DialogMouseUpdateTimeMax = 6;
 
 // 0x62dac4: the table of the Esc menu's first four buttons; 4 goes straight to 0x6240a1.
 constexpr std::int32_t ExitGameButton = 0;
@@ -249,8 +248,7 @@ Ui::Rect ClickBoxOf(const Ui::GameUiContext& context, const ModuleStates& states
 // What the buttons leave: MouseUpdateTime (0x77f3b10) at 0, its max at 6 and the sound.
 void PressTheButton(Kernel::WorldState& world, bool sound = true)
 {
-    world.Mouse().updateTime = 0;
-    world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(world.Mouse());
     if (sound)
         world.RequestSound(DialogSound);
 }
@@ -493,8 +491,7 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
         if (!box.ContainsClosed({context.mouseX, context.mouseY}))
             continue;
         states.chaosMix.chaosMixMode = mode;
-        context.world.Mouse().pendingClick = false;
-        context.world.Mouse().leftHeld = false;
+        Kernel::SpendTheClick(context.world.Mouse());
         Ui::OpenTheWaitingDialog(context.world.Dialogs());
         return {};
     }
@@ -638,8 +635,7 @@ std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& conte
     if (press && id == Ui::ItemNameWithLuckDialog &&
         OverTheWarningButton(context, states, Ui::LuckThirdZone, box.thirdButton, top))
         chosen[0] = ThirdChoice;
-    context.world.Mouse().pendingClick = false;
-    context.world.Mouse().leftHeld = false;
+    Kernel::SpendTheClick(context.world.Mouse());
     if (escape)
         chosen[1] = id == Ui::ItemNameWithLuckDialog ? ThirdChoice : 1;
     return chosen;
@@ -697,8 +693,7 @@ Core::Expected<void, std::string> AnswerTheLuck(const Ui::GameUiContext& context
     if (entry == ThirdChoice)
     {
         Ui::OpenTheWaitingDialog(context.world.Dialogs());
-        context.world.Mouse().updateTime = 0;
-        context.world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
+        Kernel::HoldTheWalk(context.world.Mouse());
         return {};
     }
     context.world.GameUi().field78abb26 = static_cast<std::uint8_t>(entry);

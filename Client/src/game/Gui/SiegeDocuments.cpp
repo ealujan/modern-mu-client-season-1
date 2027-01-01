@@ -9,7 +9,6 @@
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
-#include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Render/CanvasTransform.h"

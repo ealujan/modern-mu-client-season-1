@@ -19,7 +19,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Render/BlendMode.h"
-#include "Ui/WindowZones.h"
 
 #include <algorithm>
 #include <array>
@@ -226,11 +225,6 @@ void FillTheMembers(const SiegePanelState& panel, std::vector<SiegeDotView>& mem
     }
 }
 
-Ui::Rect Zone(const CastleSiegeState& castle, std::string_view zone, Ui::Rect original, int index = -1)
-{
-    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)), zone, index, original);
-}
-
 bool Over(const Ui::GameHudContext& context, const Ui::Rect& box)
 {
     return Inside(static_cast<float>(context.mouse.x), static_cast<float>(context.mouse.y), static_cast<float>(box.x),
@@ -243,8 +237,8 @@ void FillTheOrderInHand(const Ui::GameHudContext& context, const CastleSiegeStat
                         std::optional<SiegeMarkView>& inHand)
 {
     const SiegePanelState& panel = castle.siegePanel;
-    const Ui::Rect whole = Zone(castle, "panel", SiegePanelBox(panel.x, panel.y));
-    const Ui::Rect map = Zone(castle, "mapa", SiegeMapBox(panel.x, panel.y));
+    const Ui::Rect whole = SiegeZone(castle, SiegeLayer::Panel, "panel", SiegePanelBox(panel.x, panel.y));
+    const Ui::Rect map = SiegeZone(castle, SiegeLayer::Panel, "mapa", SiegeMapBox(panel.x, panel.y));
     if (panel.selected == 0 || panel.command == 3 ||
         !Over(context, {.x = whole.x, .y = map.y, .width = whole.width, .height = MapSize}))
         return;
@@ -271,7 +265,8 @@ void FillTheMenu(const Ui::GameHudContext& context, CastleSiegeState& castle, st
     {
         const Ui::Rect original = SiegeOrderBox(panel.x, panel.y, view.menuTop, command);
         view.menuLit[static_cast<std::size_t>(command)] =
-            Over(context, panel.menuRow == row ? Zone(castle, "orden", original, command) : original);
+            Over(context,
+                 panel.menuRow == row ? SiegeZone(castle, SiegeLayer::Panel, "orden", original, command) : original);
     }
     panel.menuRow = static_cast<std::uint8_t>(row);
 }

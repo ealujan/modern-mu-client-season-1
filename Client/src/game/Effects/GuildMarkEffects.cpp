@@ -7,6 +7,7 @@
 #include "Math/X87.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Effects/HighEffectEmitters.h"
 #include "Effects/HighModelEffects.h"
 #include "Kernel/WorldState.h"
@@ -221,7 +222,7 @@ Core::Expected<void, std::string> StepTheGuildMark(Effects::ModelEffect& effect,
         effect.alpha = effect.alpha >= 0.0f ? F32(D(effect.alpha) - FadeOut) : 0.0f;
     }
     // 0x529fe7..0x52a0aa: 0x4ec110 with the owner's bone 20 and the model as its character's step left it.
-    const glm::vec3 point = ActorBonePoint(*owner, GuildMarkBone, glm::vec3(0.0f), context.world);
+    const glm::vec3 point = Kernel::PublishedBonePoint(*owner, GuildMarkBone, glm::vec3(0.0f), context.world);
     const Kernel::ActorState& hero = context.world.Hero();
     glm::vec3& position = effect.transform.position;
     position.x = F32((D(owner->position.x) - D(hero.position.x)) + D(point.x));

@@ -12,7 +12,6 @@
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/Text/FontSet.h"
 
 #include <array>
 #include <cstddef>
@@ -203,24 +202,6 @@ PartyFields FieldsOf(const PartyView& view)
     return fields;
 }
 } // namespace
-
-std::string_view FontNameOf(Render::Text::FontKind font)
-{
-    switch (font)
-    {
-    case Render::Text::FontKind::Normal:
-        return "normal";
-    case Render::Text::FontKind::Bold:
-        return "bold";
-    case Render::Text::FontKind::BigBold:
-        return "bigbold";
-    case Render::Text::FontKind::OtherFace12:
-        return "other12";
-    case Render::Text::FontKind::Credits:
-        return "credits";
-    }
-    return "normal";
-}
 
 PartyModel::PartyModel()
 {

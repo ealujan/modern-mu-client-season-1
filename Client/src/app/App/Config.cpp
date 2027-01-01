@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "App/ConfigLines.h"
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Gui/Languages.h"
@@ -132,22 +133,6 @@ constexpr std::array KnownKeys = {
     KnownKey{"Diagnostics", "CrashUploadUrl", Key::DiagnosticsCrashUploadUrl},
 };
 
-bool IsBlank(char c)
-{
-    return c == ' ' || c == '\t';
-}
-
-bool IsDigit(char c)
-{
-    return c >= '0' && c <= '9';
-}
-
-bool IsControl(char c)
-{
-    const auto byte = static_cast<unsigned char>(c);
-    return byte < 0x20 || byte == 0x7F;
-}
-
 bool IsVisibleAscii(char c)
 {
     return c > ' ' && c <= '~';
@@ -162,32 +147,6 @@ std::string_view WithoutQuotes(std::string_view value)
         return value.substr(1, value.size() - 2);
     }
     return value;
-}
-
-std::string_view Trim(std::string_view text)
-{
-    while (!text.empty() && IsBlank(text.front()))
-    {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && IsBlank(text.back()))
-    {
-        text.remove_suffix(1);
-    }
-    return text;
-}
-
-// Cuts at the first `;` that is at the start or after a space: "a;b" is a value.
-std::string_view WithoutComment(std::string_view line)
-{
-    for (std::size_t i = 0; i < line.size(); ++i)
-    {
-        if (line[i] == ';' && (i == 0 || IsBlank(line[i - 1])))
-        {
-            return line.substr(0, i);
-        }
-    }
-    return line;
 }
 
 bool IsKnownSection(std::string_view section)
@@ -219,7 +178,7 @@ std::size_t FindKey(std::string_view section, std::string_view name)
 Core::Expected<int, std::string> ParseSize(std::string_view value)
 {
     // As in ParsePort: the digits are checked first, for the message.
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -235,7 +194,7 @@ Core::Expected<int, std::string> ParseSize(std::string_view value)
 // As in ParseSize, the digits are checked first, for the message.
 Core::Expected<int, std::string> ParseMaxFps(std::string_view value)
 {
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -251,7 +210,7 @@ Core::Expected<int, std::string> ParseMaxFps(std::string_view value)
 // As in ParseSize, the digits are checked first, for the message.
 Core::Expected<int, std::string> ParseRenderScale(std::string_view value)
 {
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -266,7 +225,7 @@ Core::Expected<int, std::string> ParseRenderScale(std::string_view value)
 
 Core::Expected<int, std::string> ParseSharpness(std::string_view value)
 {
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -281,7 +240,7 @@ Core::Expected<int, std::string> ParseSharpness(std::string_view value)
 
 Core::Expected<int, std::string> ParseInterfaceScale(std::string_view value)
 {
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -298,7 +257,7 @@ Core::Expected<int, std::string> ParseInterfaceScale(std::string_view value)
 // A whole number from 0 to `top`; as in ParseSize, the digits are checked first, for the message.
 Core::Expected<int, std::string> ParseUpTo(std::string_view value, int top)
 {
-    if (!std::ranges::all_of(value, IsDigit))
+    if (!std::ranges::all_of(value, Core::IsAsciiDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
@@ -500,7 +459,7 @@ Core::Expected<std::string, std::string> ParseUploadUrl(std::string_view value)
     {
         return Unexpected(std::string("it has to start with https://"));
     }
-    if (std::ranges::any_of(url, [](char c) { return IsControl(c) || IsBlank(c); }))
+    if (std::ranges::any_of(url, [](char c) { return Core::IsAsciiControl(c) || Core::IsAsciiBlank(c); }))
     {
         return Unexpected(std::string("the URL cannot have spaces or control characters"));
     }
@@ -516,7 +475,7 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     {
         return Unexpected(std::string("la ruta está vacía"));
     }
-    if (std::ranges::any_of(text, IsControl))
+    if (std::ranges::any_of(text, Core::IsAsciiControl))
     {
         return Unexpected(std::string("la ruta no puede tener caracteres de control"));
     }
@@ -532,7 +491,7 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
 // (WhyTheAccountIsLong).
 Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view value)
 {
-    if (std::ranges::any_of(value, IsControl))
+    if (std::ranges::any_of(value, Core::IsAsciiControl))
     {
         return Unexpected(std::string("the account cannot have control characters"));
     }
@@ -842,7 +801,7 @@ Core::Expected<std::string_view, std::string> ReadSection(std::string_view line)
     {
         return Unexpected(std::string("hay texto después del ] de la sección"));
     }
-    const std::string_view section = Trim(line.substr(1, line.size() - 2));
+    const std::string_view section = WithoutBlanksAround(line.substr(1, line.size() - 2));
     if (!IsKnownSection(section))
     {
         return Unexpected(std::format("no existe la sección [{}]", section));
@@ -858,8 +817,8 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
     {
         return "se esperaba [Sección] o Clave = valor";
     }
-    const std::string_view name = Trim(line.substr(0, equals));
-    const std::string_view value = Trim(line.substr(equals + 1));
+    const std::string_view name = WithoutBlanksAround(line.substr(0, equals));
+    const std::string_view value = WithoutBlanksAround(line.substr(equals + 1));
     if (name.empty())
     {
         return "falta el nombre de la clave";
@@ -1034,7 +993,7 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
         {
             return Unexpected(ErrorAt(lineNumber, "hay un \\r sin \\n: el fin de línea es \\n o \\r\\n"));
         }
-        const std::string_view line = Trim(WithoutComment(rawLine));
+        const std::string_view line = WithoutBlanksAround(WithoutComment(rawLine));
         if (line.empty())
         {
             continue;

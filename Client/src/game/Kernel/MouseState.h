@@ -26,6 +26,27 @@ struct MouseState
     std::int32_t releaseY = 0;
 };
 
+// 0x7d366d4 and 0x7d36874 at 0: whoever used the click leaves neither its edge nor the button down.
+inline void SpendTheClick(MouseState& state)
+{
+    state.pendingClick = false;
+    state.leftHeld = false;
+}
+
+// 0x77f3b10 at 0 and 0x6c8dcc at 6 (0x5a0420 and its neighbors): the hero's next walk by mouse waits those steps.
+inline void HoldTheWalk(MouseState& state)
+{
+    state.updateTime = 0;
+    state.updateTimeMax = 6;
+}
+
+// What a button of the interface leaves when it takes the click.
+inline void UseTheButtonsClick(MouseState& state)
+{
+    state.pendingClick = false;
+    HoldTheWalk(state);
+}
+
 // The WndProc: 0x7d366d4 (the click's edge) and 0x7d36874 (the button down), before any logic of the step. The game
 // scene calls it at the start of each step, and MoveHero too: a WM_LBUTTONDBLCLK does not set 0x7d36874 (P-C187).
 GAME_API void LatchTheLeftButton(MouseState& state, bool pressed, bool down);

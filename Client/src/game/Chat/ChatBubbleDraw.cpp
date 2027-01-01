@@ -1,6 +1,7 @@
 #include "Chat/ChatBubbleDraw.h"
 
 #include "Chat/BubblesView.h"
+#include "Core/CStrings.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 
@@ -21,6 +22,7 @@
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatRuntime.h"
+#include "Math/WrappedIntegers.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
 
@@ -28,7 +30,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -94,26 +95,6 @@ constexpr std::array<SiegeSide, 4> SiegeSides{
 constexpr std::array<const char*, 6> NameKinds{NpcNameKind,    HeroNameKind,      LesserHeroNameKind,
                                                CommonNameKind, PkWarningNameKind, MurdererNameKind};
 
-std::int32_t Wrapped(std::uint32_t value)
-{
-    return std::bit_cast<std::int32_t>(value);
-}
-
-std::uint32_t Bits(std::int32_t value)
-{
-    return std::bit_cast<std::uint32_t>(value);
-}
-
-std::int32_t Add(std::int32_t a, std::int32_t b)
-{
-    return Wrapped(Bits(a) + Bits(b));
-}
-
-std::int32_t Subtract(std::int32_t a, std::int32_t b)
-{
-    return Wrapped(Bits(a) - Bits(b));
-}
-
 bool Alive(const ChatBubble& bubble)
 {
     return bubble.nameTime > 0 || bubble.time1 > 0;
@@ -140,12 +121,6 @@ bool OfAnotherSiegeSide(std::uint8_t hero, std::uint8_t owner)
     return false;
 }
 
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 struct BubbleBox
 {
     std::int32_t x = 0;
@@ -167,12 +142,12 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
     // 0x5563bc..0x556405: 0x6c8e5c, 0x6c8e60 and 0x6c8e64 with the sign's +0x60 (0x4517c0).
     const std::uint8_t pk = Kernel::ShopBubblePkOf(owner);
     context.dcFont = FontKind::Bold;
-    box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
+    box.y = Math::WrappedSubtract(box.y, Math::Wrapped(Math::Unsigned(box.rows) * 2u));
     // 0x556417..0x556544: the text 1104 as 0x553e50's prefix, of its width, and the title to its right.
     view.shop = BubbleShopView{.top = box.y,
                                .header = std::string(header.Value()),
                                .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
-                               .title = std::string(CString(bubble.shopTitle)),
+                               .title = std::string(Core::UpToNul(bubble.shopTitle)),
                                .rows = box.rows,
                                .headerKind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
                                .nameKind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind),
@@ -180,7 +155,7 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
                                .clampY = box.clampY};
     // 0x556549..0x556567.
     context.dcFont = FontKind::Normal;
-    box.y = Add(box.y, box.rows);
+    box.y = Math::WrappedAdd(box.y, box.rows);
     return {};
 }
 
@@ -189,11 +164,13 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
 bool UnderTheMouse(const ChatBubbleDrawContext& context, const ChatBubble& bubble, Core::PixelSize screen)
 {
     const Kernel::ActorState& hero = context.world.Hero();
-    const std::int32_t right = Add(Wrapped(Render::ReferenceFromPixelsX(Bits(bubble.width), screen)), bubble.x);
-    const std::int32_t bottom = Add(Wrapped(Render::ReferenceFromPixelsY(Bits(bubble.height), screen)), bubble.y);
+    const std::int32_t right =
+        Math::WrappedAdd(Math::Wrapped(Render::ReferenceFromPixelsX(Math::Unsigned(bubble.width), screen)), bubble.x);
+    const std::int32_t bottom =
+        Math::WrappedAdd(Math::Wrapped(Render::ReferenceFromPixelsY(Math::Unsigned(bubble.height), screen)), bubble.y);
     return bubble.x <= context.mouse.x && context.mouse.x < right && bubble.y <= context.mouse.y &&
            context.mouse.y < bottom && context.world.GameUi().chatOpen && hero.safeZone != 0 &&
-           CString(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped;
+           Core::UpToNul(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped;
 }
 
 const char* RelationOf(const ChatBubbleDrawContext& context, std::size_t ownerSlot)
@@ -234,11 +211,12 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         if (labeled->empty())
             continue;
         line(*labeled, name, relation, context.measure.Measure(FontKind::Normal, *labeled).width, view.hovered);
-        box.y = Add(box.y, box.rows);
+        box.y = Math::WrappedAdd(box.y, box.rows);
     }
     // 0x55699a..0x5569e9
-    line(Kernel::ShownName(CString(bubble.name), context.world.Encodings().server), name, relation, 0, view.hovered);
-    box.y = Add(box.y, box.rows);
+    line(Kernel::ShownName(Core::UpToNul(bubble.name), context.world.Encodings().server), name, relation, 0,
+         view.hovered);
+    box.y = Math::WrappedAdd(box.y, box.rows);
     const char* said =
         bubble.guildByte == 0 ? NoGuildKind : (bubble.guildByte == GuildByteOne ? GuildKind : OtherGuildKind);
     colors.background = BubbleBackgroundColor(said);
@@ -248,7 +226,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         const char* kind = bubble.time2 < FadingSteps ? FadingLineKind : SaidLineKind;
         colors.text = BubbleTextColor(kind);
         line(bubble.line2, kind, said, 0, false);
-        box.y = Add(box.y, box.rows);
+        box.y = Math::WrappedAdd(box.y, box.rows);
     }
     if (bubble.time2 >= 1 || bubble.time1 >= 1)
     {
@@ -336,8 +314,9 @@ Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context
             !measured.HasValue())
             return measured;
         // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
-        bubble.x = Subtract(projected.Value().x, Render::SignedReferenceFromPixelsX(bubble.width, screen) / 2);
-        bubble.y = Subtract(projected.Value().y, RaisedBy);
+        bubble.x =
+            Math::WrappedSubtract(projected.Value().x, Render::SignedReferenceFromPixelsX(bubble.width, screen) / 2);
+        bubble.y = Math::WrappedSubtract(projected.Value().y, RaisedBy);
     }
     return {};
 }
@@ -355,18 +334,19 @@ void SeparateTheBubbles(ChatBubbleTable& bubbles, Core::PixelSize screen)
             const ChatBubble& other = bubbles[second];
             if (first == second || !Alive(other))
                 continue;
-            if (Add(Render::SignedReferenceFromPixelsX(moved.width, screen), moved.x) <= other.x)
+            if (Math::WrappedAdd(Render::SignedReferenceFromPixelsX(moved.width, screen), moved.x) <= other.x)
                 continue;
-            if (moved.x >= Add(Render::SignedReferenceFromPixelsX(other.width, screen), other.x))
+            if (moved.x >= Math::WrappedAdd(Render::SignedReferenceFromPixelsX(other.width, screen), other.x))
                 continue;
             const std::int32_t movedHeight = Render::SignedReferenceFromPixelsY(moved.height, screen);
-            if (Add(moved.y, movedHeight) <= other.y)
+            if (Math::WrappedAdd(moved.y, movedHeight) <= other.y)
                 continue;
             const std::int32_t otherHeight = Render::SignedReferenceFromPixelsY(other.height, screen);
-            const std::int32_t otherBottom = Add(otherHeight, other.y);
+            const std::int32_t otherBottom = Math::WrappedAdd(otherHeight, other.y);
             if (moved.y >= otherBottom)
                 continue;
-            moved.y = moved.y < Add(otherHeight / 2, other.y) ? Subtract(other.y, movedHeight) : otherBottom;
+            moved.y = moved.y < Math::WrappedAdd(otherHeight / 2, other.y) ? Math::WrappedSubtract(other.y, movedHeight)
+                                                                           : otherBottom;
         }
     }
 }
@@ -405,7 +385,8 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
                                                        Core::TextEncoding server)
 {
     const auto width = [&](const std::string& text) { return measure.Measure(FontKind::Normal, text).width; };
-    const std::int32_t name = Add(width(Kernel::ShownName(CString(bubble.name), server)), NameMargin);
+    const std::int32_t name =
+        Math::WrappedAdd(width(Kernel::ShownName(Core::UpToNul(bubble.name), server)), NameMargin);
     const std::int32_t line1 = width(bubble.line1);
     const std::int32_t line2 = width(bubble.line2);
     const std::int32_t guild = width(bubble.guild);
@@ -417,20 +398,20 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
     else if (bubble.time1 > 0)
         widest = std::max(widest, line1);
     bubble.width = widest;
-    bubble.height = Wrapped(Bits(MeasuredTexts) * Bits(fontStep));
+    bubble.height = Math::Wrapped(Math::Unsigned(MeasuredTexts) * Math::Unsigned(fontStep));
     // 0x5559c2..0x555a62: with lstrlen(+0x54) above 0, the bold font; the title and the text 1104 (0x770df9c), and the
     // normal one at the end, the one 0x5a9050 left.
-    const std::string_view shopTitle = CString(bubble.shopTitle);
+    const std::string_view shopTitle = Core::UpToNul(bubble.shopTitle);
     if (shopTitle.empty())
         return {};
     const auto header = Kernel::ShopSignHeader(texts, "0x555a0f");
     if (!header.HasValue())
         return Core::Unexpected(header.Error());
-    const std::int32_t titled =
-        Add(measure.Measure(FontKind::Bold, shopTitle).width, measure.Measure(FontKind::Bold, header.Value()).width);
+    const std::int32_t titled = Math::WrappedAdd(measure.Measure(FontKind::Bold, shopTitle).width,
+                                                 measure.Measure(FontKind::Bold, header.Value()).width);
     if (bubble.width < titled)
         bubble.width = titled;
-    bubble.height = Add(bubble.height, fontStep);
+    bubble.height = Math::WrappedAdd(bubble.height, fontStep);
     return {};
 }
 
@@ -452,12 +433,12 @@ Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& cont
         if (!Alive(bubble))
             continue;
         bubble.x = std::max(bubble.x, 0);
-        const std::int32_t right = Subtract(screen.width, bubble.width);
-        if (Bits(bubble.x) >= Bits(right))
+        const std::int32_t right = Math::WrappedSubtract(screen.width, bubble.width);
+        if (Math::Unsigned(bubble.x) >= Math::Unsigned(right))
             bubble.x = right;
         bubble.y = std::max(bubble.y, 0);
-        const std::int32_t bottom = Subtract(screen.height, bubble.height);
-        if (Bits(bubble.y) >= Bits(bottom))
+        const std::int32_t bottom = Math::WrappedSubtract(screen.height, bubble.height);
+        if (Math::Unsigned(bubble.y) >= Math::Unsigned(bottom))
             bubble.y = bottom;
         if (auto filled = FillTheBubble(context, bubble, fontStep, view); !filled.HasValue())
             return filled;

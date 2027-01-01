@@ -24,6 +24,7 @@
 #include "MapScripts/Icarus/IcarusObjectStep.h"
 #include "MapScripts/Kalima/KalimaObjectStep.h"
 #include "Maps/MapId.h"
+#include "Maps/MapText.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Terrain/DynamicWorldLight.h"
@@ -116,7 +117,7 @@ Core::Expected<void, std::string> StepTheChaosCastlePrelude(GameFrame& frame, Ob
         .createJoint = [&frame](const Kernel::JointRequest& request) { return CreateTheJoint(frame, request); }};
     const auto selector = Events::ChaosCastle::StepChaosCastlePrelude(world.ObjectSelectionCount(), prelude);
     if (!selector.HasValue())
-        return Core::Unexpected(selector.Error() + ", en el " + MapText(world.CurrentMap()));
+        return Core::Unexpected(selector.Error() + ", en el " + Maps::MapText(world.CurrentMap()));
     preludes.chaosCastleSelector = selector.Value();
     world.ObjectSelectionCount() = 0;
     return {};
@@ -334,13 +335,14 @@ Core::Expected<void, std::string> StepTheObjects(GameFrame& frame)
     if (std::ranges::none_of(objects, [](const Kernel::WorldObject& object) { return object.alive && object.seen; }))
     {
         if (auto walked = WorldObjects::WalkTheObjectSectors(objects, {}, collapse); !walked.HasValue())
-            return Core::Unexpected(walked.Error() + ", en el " + MapText(map));
+            return Core::Unexpected(walked.Error() + ", en el " + Maps::MapText(map));
         if (preludes.Value().referenceStep)
             Events::CountDownTheObjectCollapse(world.ObjectCollapse());
         return {};
     }
     if (!HasTheObjectCases(map, preludes.Value()))
-        return Core::Unexpected("0x606560: los objetos vistos del " + MapText(map) + " (0x604ab0) no están portados");
+        return Core::Unexpected("0x606560: los objetos vistos del " + Maps::MapText(map) +
+                                " (0x604ab0) no están portados");
     if (auto loaded = LoadTheObjectModels(frame, map); !loaded.HasValue())
         return loaded;
     const Kernel::ObjectStepGlobals globals = ObjectStepGlobalsOf(frame, worldClock);
@@ -348,7 +350,7 @@ Core::Expected<void, std::string> StepTheObjects(GameFrame& frame)
     if (auto stepped = WorldObjects::StepGameWorldObjects(objects, static_cast<std::uint8_t>(map), frame.worldModels,
                                                           frame.context.cloth->random, globals, after, collapse);
         !stepped.HasValue())
-        return Core::Unexpected(stepped.Error() + ", en el " + MapText(map));
+        return Core::Unexpected(stepped.Error() + ", en el " + Maps::MapText(map));
     // 0x606610..0x606618: the collapse count, at the end of each step.
     if (preludes.Value().referenceStep)
         Events::CountDownTheObjectCollapse(world.ObjectCollapse());

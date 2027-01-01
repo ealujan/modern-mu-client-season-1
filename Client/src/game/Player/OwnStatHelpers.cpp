@@ -1,5 +1,6 @@
 #include "Player/OwnStatHelpers.h"
 
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
@@ -134,11 +135,6 @@ CharacterClass ClassOf(const Kernel::OwnCharacterRecord& own)
     return BaseClassOf(own.characterClass);
 }
 
-std::int16_t SignedType(const ItemState& item)
-{
-    return static_cast<std::int16_t>(item.id);
-}
-
 bool WornWithDurability(const ItemState& item)
 {
     return item.id != EmptyItem && item.durability != 0;
@@ -160,7 +156,7 @@ Core::Expected<std::uint8_t, std::string> BaseDurabilityOf(const ItemState& item
     {
         return Core::Unexpected(std::format("{}: pide Item.bmd y no está cargado", where));
     }
-    const std::int16_t type = SignedType(item);
+    const std::int16_t type = Kernel::SignedId(item.id);
     // 0x54ee00 gets the durability of the record (movsx of the type, *[0x7758550] + type · 0x54).
     const std::optional<Tables::ItemRecord> record =
         type < 0 ? std::nullopt : Tables::ItemRecordAt(*items, static_cast<std::size_t>(type));
@@ -205,31 +201,21 @@ Core::Expected<void, std::string> CheckOptionCount(const ItemState& item, std::s
                                         where, item.id, item.optionCount));
 }
 
-std::array<std::byte, 2> LittleEndianWord(std::uint16_t value)
-{
-    return {static_cast<std::byte>(value & 0xffu), static_cast<std::byte>(value >> 8)};
-}
-
-std::uint16_t FromLittleEndian(std::span<const std::byte, 2> bytes)
-{
-    return static_cast<std::uint16_t>(std::to_integer<unsigned>(bytes[0]) | (std::to_integer<unsigned>(bytes[1]) << 8));
-}
-
 // 0x54e540 on a record WORD or a local. Precondition: CheckOptionCount.
 void AddOptions(std::uint16_t& word, std::uint32_t selector, const ItemState& item)
 {
-    std::array<std::byte, 2> bytes = LittleEndianWord(word);
+    std::array<std::byte, 2> bytes = Core::LeBytesOf(word);
     Player::AddOwnItemOptionValues(bytes, selector, {item.id, item.durability, item.optionCount, item.optionBytes});
-    word = FromLittleEndian(bytes);
+    word = Core::U16LeAt(bytes, 0);
 }
 
 // 0x54e590. Precondition: CheckOptionCount.
 void ApplyOptionPercent(std::uint16_t& word, std::uint32_t selector, const ItemState& item, std::uint32_t factor)
 {
-    std::array<std::byte, 2> bytes = LittleEndianWord(word);
+    std::array<std::byte, 2> bytes = Core::LeBytesOf(word);
     Player::ApplyOwnItemOptionPercent(bytes, selector, {item.id, item.durability, item.optionCount, item.optionBytes},
                                       factor);
-    word = FromLittleEndian(bytes);
+    word = Core::U16LeAt(bytes, 0);
 }
 
 // An item's four calls on a WORD pair, in the ASM's order: 0x54e540 with `added` on both and 0x54e590 with `percent`
@@ -269,8 +255,8 @@ struct PercentOfBase
 // crossbows in the right hand and the bows in the left, with durability.
 bool TakesTheArcherBranch(const ItemState& right, const ItemState& left)
 {
-    const std::int16_t rightType = SignedType(right);
-    const std::int16_t leftType = SignedType(left);
+    const std::int16_t rightType = Kernel::SignedId(right.id);
+    const std::int16_t leftType = Kernel::SignedId(left.id);
     const bool rightRange = (rightType >= ItemType(4, 8) && rightType < ItemType(4, 15)) ||
                             (rightType >= ItemType(4, 16) && rightType < ItemType(5, 0));
     const bool leftRange = (leftType >= ItemType(4, 0) && leftType < ItemType(4, 7)) || leftType == ItemType(4, 17) ||
@@ -368,7 +354,7 @@ Core::Expected<void, std::string> AddRightHandToWords50To56(Kernel::OwnCharacter
     {
         return Core::Unexpected(words.Error());
     }
-    const std::int16_t type = SignedType(right);
+    const std::int16_t type = Kernel::SignedId(right.id);
     const bool toSecondPair = type >= ItemType(5, 0) && type <= ItemType(6, 0);
     AddTo(toSecondPair ? own.word54 : own.word50, words.Value().first);
     AddTo(toSecondPair ? own.word56 : own.word52, words.Value().second);
@@ -481,7 +467,7 @@ std::uint16_t WithAmmunition(std::uint16_t word, std::uint32_t level)
 void AddAmmunition(Kernel::OwnCharacterRecord& own, const ItemState& right, const ItemState& left)
 {
     const auto inBowGroup = [](const ItemState& item)
-    { return SignedType(item) >= ItemType(4, 0) && SignedType(item) < ItemType(5, 0); };
+    { return Kernel::SignedId(item.id) >= ItemType(4, 0) && Kernel::SignedId(item.id) < ItemType(5, 0); };
     if (!inBowGroup(right) || !inBowGroup(left))
     {
         return;
@@ -547,7 +533,7 @@ Core::Expected<void, std::string> AddRightHandToWords5aAnd5c(Kernel::OwnCharacte
     {
         return checked;
     }
-    const std::int16_t type = SignedType(right);
+    const std::int16_t type = Kernel::SignedId(right.id);
     const bool usesOptions50 = type == ItemType(0, 21) || type == ItemType(0, 31) || type == ItemType(0, 23);
     const std::uint32_t selector = usesOptions50 ? Options50 : Options51;
     WordPair options;
@@ -642,7 +628,7 @@ void AddToSpeeds(Kernel::OwnCharacterRecord& own, std::int64_t value)
 // 0x54ff78..0x54ffbf: a weapon counts with a type from 0 to 0xbff (signed), except Bolt and Arrow.
 bool CountsForSpeed(const ItemState& hand)
 {
-    const std::int16_t type = SignedType(hand);
+    const std::int16_t type = Kernel::SignedId(hand.id);
     return type != ItemType(4, 7) && type != ItemType(4, 15) && type >= 0 && type < ItemType(6, 0);
 }
 
@@ -668,7 +654,7 @@ bool IsSpeedRing(const ItemState& ring)
 {
     constexpr std::int32_t PlainRing = 0;
     constexpr std::int32_t ThirdLevelRing = 3;
-    if (ring.durability == 0 || SignedType(ring) != ItemType(13, 20))
+    if (ring.durability == 0 || Kernel::SignedId(ring.id) != ItemType(13, 20))
     {
         return false;
     }
@@ -818,7 +804,7 @@ Core::Expected<void, std::string> AddSetOptionsToWord62(Kernel::OwnCharacterReco
             return added;
         }
     }
-    const std::int16_t type = SignedType(own.equipment[LeftHandSlot]);
+    const std::int16_t type = Kernel::SignedId(own.equipment[LeftHandSlot].id);
     if (type < ItemType(6, 0) || type >= ItemType(7, 0))
     {
         return {};

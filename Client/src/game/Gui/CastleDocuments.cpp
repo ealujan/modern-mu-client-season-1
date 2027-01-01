@@ -12,7 +12,6 @@
 #include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
 #include "Gui/OldWindowFields.h"
-#include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Render/CanvasTransform.h"

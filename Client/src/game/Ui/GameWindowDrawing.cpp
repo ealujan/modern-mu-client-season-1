@@ -48,6 +48,21 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
     context.hud.dcFont = font;
 }
 
+void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background)
+{
+    context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
+}
+
+void KeepTheCenteredMeasure(Ui::GameHudContext& context, std::string_view text)
+{
+    KeepTheMeasure(context, text, 0);
+}
+
+void KeepTheBoxedMeasure(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth)
+{
+    KeepTheMeasure(context, text, BoxWidth(context, designWidth));
+}
+
 std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWidth)
 {
     return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.canvas.area));

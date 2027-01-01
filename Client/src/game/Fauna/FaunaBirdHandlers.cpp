@@ -40,10 +40,6 @@ std::int32_t Random(FaunaStepContext& c)
 {
     return c.cloth.random.Next();
 }
-std::error_code Unsupported()
-{
-    return std::make_error_code(std::errc::function_not_supported);
-}
 using Maps::IsKalimaMap;
 double Distance(const glm::vec3& a, const glm::vec3& b)
 {
@@ -62,7 +58,7 @@ std::error_code Prepare(FaunaStepContext& c, std::int32_t model)
         return c.effects.prepare(model);
     return c.models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(model + 0x152)}) != nullptr
                ? std::error_code{}
-               : Unsupported();
+               : std::make_error_code(std::errc::function_not_supported);
 }
 void Select(FaunaStepContext& c, FaunaObject& b, std::uint8_t action)
 {
@@ -72,7 +68,7 @@ void Select(FaunaStepContext& c, FaunaObject& b, std::uint8_t action)
 std::error_code Effect(FaunaStepContext& c, FaunaObject& b, std::int32_t type, std::int32_t subtype, float scale)
 {
     if (!c.effects.effect)
-        return Unsupported();
+        return std::make_error_code(std::errc::function_not_supported);
     auto result = c.effects.effect({type, b.position, b.position, b.angles, subtype, &b, scale, -1, 0, 0, -1});
     return result.HasValue() ? std::error_code{} : result.Error();
 }

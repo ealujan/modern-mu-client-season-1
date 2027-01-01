@@ -1,5 +1,6 @@
 #include "CastleSiege/In/CastleSiegeReceive.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/Msvc6Sort.h"
@@ -49,12 +50,6 @@ constexpr std::uint32_t BoughtGateLife = 500000;
 constexpr std::uint32_t BoughtStatueLife = 400000;
 constexpr std::uint8_t NoSavedSkill = Tables::NoSkill;
 
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 // 0x555190(name, text, 1). The name is an empty string of the .bss (0x5767ab0..0x5767b48, which are only pushed).
 Core::Expected<void, std::string> ShowMessage(const CastleReceiveContext& context, std::size_t index)
 {
@@ -68,7 +63,7 @@ Core::Expected<void, std::string> ShowMessage(const CastleReceiveContext& contex
         return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
     }
     return Chat::AddGameMessage(context.world, context.chat, *context.measure, context.screen, std::string_view{},
-                                CString(*text), Ui::SystemMessage);
+                                Core::UpToNul(*text), Ui::SystemMessage);
 } // namespace Client::CastleSiege::In
 
 CastleSiege::CastleSiegeState& CastleOf(const CastleReceiveContext& context)

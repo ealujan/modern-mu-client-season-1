@@ -375,4 +375,5 @@ void EachFriendsField(OldFriendsFields& shown, const OldFriendsFields& view, Old
 [[nodiscard]] OldBarFields BarFieldsOf(const Ui::OldListFrame& frame, std::string_view mode, std::string_view edgeMode);
 [[nodiscard]] OldBoxedFields BoxedFieldsOf(const Ui::OldBoxedText& boxed);
 [[nodiscard]] OldBandFields BandFieldsOf(const Ui::OldRowBand& band);
+[[nodiscard]] OldFriendRowFields FriendRowFieldsOf(const Ui::FriendRowView& row);
 } // namespace Client::GameGui

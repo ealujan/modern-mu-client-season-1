@@ -1,8 +1,10 @@
 #include "Core/Letters.h"
 
+#include "Core/CStrings.h"
 #include "Core/Utf8.h"
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 
 namespace Client::Core
@@ -31,5 +33,10 @@ std::string_view FirstLetters(std::string_view text, std::size_t count)
         end = LetterEnd(text, end);
     }
     return text.substr(0, end);
+}
+
+std::string BoundedCopy(std::string_view text, std::size_t count)
+{
+    return std::string(FirstLetters(UpToNul(text), count));
 }
 } // namespace Client::Core

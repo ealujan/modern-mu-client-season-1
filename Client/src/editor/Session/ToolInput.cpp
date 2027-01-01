@@ -121,12 +121,6 @@ ToolResult BrushAt(ToolKind tool, const Document::World& world, const ToolSettin
     }
 }
 
-const ServerData::MonsterSetBaseSection* SpawnSection(const Document::DocumentState& state, std::size_t section)
-{
-    const auto& sections = state.spawns.Sections();
-    return section < sections.size() ? &sections[section] : nullptr;
-}
-
 std::optional<int> ShownMap(const EditorSession& session, std::optional<int> map = std::nullopt)
 {
     const std::vector<int> maps = Tools::ServerMapsOfWorld(session.ShownWorld());
@@ -358,7 +352,8 @@ Core::Expected<void, Tools::ToolError> ToolInput::Press(glm::vec2 point, Modifie
     }
     else if (m_tool == ToolKind::Spawns)
     {
-        const ServerData::MonsterSetBaseSection* section = SpawnSection(m_session.State(), m_settings.spawn.section);
+        const ServerData::MonsterSetBaseSection* section =
+            Document::SpawnSection(m_session.State(), m_settings.spawn.section);
         if (section == nullptr)
         {
             return Core::Unexpected(ToolError::IndexOutOfRange);
@@ -622,7 +617,7 @@ Core::Expected<void, Tools::ToolError> ToolInput::PlaceSpawn(int type, glm::vec2
         return Core::Unexpected(ToolError::OutsideTheGrid);
     }
     const SpawnSettings& settings = m_settings.spawn;
-    const ServerData::MonsterSetBaseSection* section = SpawnSection(m_session.State(), settings.section);
+    const ServerData::MonsterSetBaseSection* section = Document::SpawnSection(m_session.State(), settings.section);
     if (section == nullptr)
     {
         return Core::Unexpected(ToolError::IndexOutOfRange);

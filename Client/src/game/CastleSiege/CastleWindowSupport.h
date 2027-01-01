@@ -63,7 +63,6 @@ PopupAt(const Ui::GameUiContext& context, Chat::ChatRuntime& chat, std::initiali
 [[nodiscard]] Core::Expected<void, std::string> FailurePopup(const CastleReceiveContext& context,
                                                              std::uint32_t address);
 [[nodiscard]] CastleSender SenderOf(const Ui::GameUiContext& context);
-void ConsumeClick(Kernel::WorldState& world);
 [[nodiscard]] GAME_API std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth);
 [[nodiscard]] std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth);
 [[nodiscard]] bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random);

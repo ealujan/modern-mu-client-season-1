@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Kernel/WindowLayouts.h"
+
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -89,6 +91,15 @@ struct OldWindowBase
     std::deque<OldMessage> queue;
     OldMessage current;
 };
+
+// `base` on a layout's box, counted from (x, y).
+inline void PlaceTheBox(OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
+{
+    base.x = x + box.left;
+    base.y = y + box.top;
+    base.width = box.width;
+    base.height = box.height;
+}
 
 // 0x45ad80 (vtable 0x6b8d9c): 0x46 × 0x14 with win_button.tga.
 struct OldButton

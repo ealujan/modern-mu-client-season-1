@@ -100,7 +100,7 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
                                                       const AttackStates& states)
 {
     // 0x4f97cf..0x4f987a: +0x38e, opened and closed inline.
-    const std::uint8_t skill = Skills::ReadTheSkill(actor, context.random);
+    const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
     // 0x4f987d.
     states.skills.threshold = AttackDone;
     // 0x4f9899: the skill cases (the table at 0x4fb10c), which return; the rest go on at 0x4fab5d.
@@ -161,7 +161,7 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
 {
     // 0x502b12..0x502ef9: +0x38e; with 0x18, the flag (0x53e2b0's fifth argument) at 1.
     constexpr std::uint8_t FlaggedSkill = Tables::TripleShotSkill;
-    const std::uint8_t flag = Skills::ReadTheSkill(actor, context.random) == FlaggedSkill ? 1 : 0;
+    const std::uint8_t flag = Actors::ReadTheSkill(actor, context.random) == FlaggedSkill ? 1 : 0;
     const bool shoots = Tables::ModelSlot{actor.type} == PlayerType
                             ? std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end()
                             : actor.kind == 1;
@@ -169,8 +169,8 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
     {
         // 0x502fbe..0x503760: two more reads; the first is 0x53e2b0's skill (0x5031e4) and the second goes to 0x59fb80
         // (0x50376a), which gives the slot. 0x50377d: 0x53e2b0(c, o, 0, slot, flag, skill).
-        const std::uint8_t skill = Skills::ReadTheSkill(actor, context.random);
-        const std::uint8_t second = Skills::ReadTheSkill(actor, context.random);
+        const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
+        const std::uint8_t second = Actors::ReadTheSkill(actor, context.random);
         const std::int32_t index = Skills::OwnSkillIndex(context, second);
         if (auto fired = Effects::FireTheArrow(actor, nullptr, slot, index, flag, skill, context); !fired.HasValue())
             return fired;
@@ -205,10 +205,7 @@ void PlayTheStrikeSound(const Kernel::ActorState& actor, const Actors::Character
     const std::int32_t base = tiro(*right) && tiro(*left) ? 0x4b : 0x46;
     const auto sound = static_cast<std::int32_t>(context.random.Next() & 3) + base;
     // 0x505312/0x505337: the origin is o, even though the hands are the own record's.
-    if (context.soundAt)
-        context.soundAt(Audio::SoundId{sound}, actor.position);
-    else if (context.soundRequest)
-        context.soundRequest(Audio::SoundId{sound});
+    Actors::RequestTheSound(context, Audio::SoundId{sound}, &actor);
 }
 
 // 0x5040df..0x5041a4: ten times, three rand() & 63 (the target's x and y − 32 and its z + 0x5a, each sum from the fild
@@ -265,8 +262,7 @@ void PuffTheSmoke(const Kernel::ActorState& actor, const Kernel::ActorState& vic
     }
     // 0x50427d: 0x41ed10(0x88, 0, 0).
     constexpr Audio::SoundId SmokeSound = Sound::HitCristalSound;
-    if (context.soundRequest)
-        context.soundRequest(SmokeSound);
+    Actors::RequestTheSound(context, SmokeSound);
 }
 
 Core::Expected<void, std::string> HitTheCastle(const Kernel::ActorState& victim,
@@ -353,8 +349,8 @@ Core::Expected<void, std::string> FireTheArrows(Kernel::ActorState& actor, Kerne
         // 0x5038a1..0x504043: two reads of +0x38e; the first is 0x53e2b0's skill (0x503ac7) and the second goes to
         // 0x59fb80 (0x504048), which gives the slot. 0x504060: 0x53e2b0(c, o, the target, slot, 0, skill), and it goes
         // on.
-        const std::uint8_t skill = Skills::ReadTheSkill(actor, context.random);
-        const std::uint8_t second = Skills::ReadTheSkill(actor, context.random);
+        const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
+        const std::uint8_t second = Actors::ReadTheSkill(actor, context.random);
         const std::int32_t index = Skills::OwnSkillIndex(context, second);
         if (auto fired = Effects::FireTheArrow(actor, &victim, slot, index, 0, skill, context); !fired.HasValue())
             return fired;
@@ -395,7 +391,7 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
     }
     // 0x5042d3..0x50431c: the angles with 0x4e93f0's heading toward the target, which only the cases read (no rand();
     // StepTheTargetSkill builds them). 0x50432a..0x504372: +0x38e and its switch (AttackSkillCases.h).
-    const std::uint8_t first = Skills::ReadTheSkill(actor, context.random);
+    const std::uint8_t first = Actors::ReadTheSkill(actor, context.random);
     if (auto cased = Skills::StepTheTargetSkill(actor, victim, slot, first, context, light); !cased.HasValue())
         return cased;
     constexpr std::uint8_t KillerOnRecord = 2;
@@ -405,7 +401,7 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
             return beams;
     }
     // 0x5051bb
-    const std::uint8_t second = Skills::ReadTheSkill(actor, context.random);
+    const std::uint8_t second = Actors::ReadTheSkill(actor, context.random);
     if (std::ranges::find(QuietSkills, second) != QuietSkills.end() || (actor.word376 >= 0x44 && actor.word376 <= 0x4b))
         return {};
     PlayTheStrikeSound(actor, context);
@@ -437,7 +433,7 @@ Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::
         return Core::Unexpected(key.Error());
     actor.word8a = static_cast<std::int16_t>(key.Value());
     // 0x4fdc17..0x4fdeeb: +0x38e and the head's switch.
-    const std::uint8_t skill = Skills::ReadTheSkill(actor, context.random);
+    const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
     if (auto cased = Skills::StepTheHeadSkill(actor, slot, skill, context, states.guild, light); !cased.HasValue())
         return cased;
     // 0x502aff..0x502b0c: +0x3a4 (MOVSX) at −1.
@@ -448,7 +444,7 @@ Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::
         return struck;
     // 0x505356..0x505388: 0x40ae60, +0x38e at 0 and 0x40b0a0, a write through the table.
     {
-        const LogicalAccess access(actor.byte38eAccesses, context.random, Skills::SkillCloseRandoms);
+        const LogicalAccess access(actor.byte38eAccesses, context.random, Actors::SkillCloseRandoms);
         actor.byte38e = 0;
     }
     // 0x50538b and 0x505397.

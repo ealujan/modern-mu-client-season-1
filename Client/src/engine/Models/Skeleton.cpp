@@ -5,8 +5,8 @@
 #include "Math/HalfLifeMath.h"
 
 #include <glm/ext/vector_float3.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
-#include <array>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -15,11 +15,6 @@ namespace Client::Models
 {
 namespace
 {
-glm::vec3 ToVec3(const std::array<float, 3>& value)
-{
-    return {value[0], value[1], value[2]};
-}
-
 // A bone's keys in an action, each with its quaternion (0x4f13d0 calls 0x5fcd20 per key). Positions and angles have
 // the same length: LoadBmd reads both with the action's key count.
 std::vector<BoneKey> MakeKeys(const Data::Models::BoneKeys& keys)
@@ -28,8 +23,8 @@ std::vector<BoneKey> MakeKeys(const Data::Models::BoneKeys& keys)
     made.reserve(keys.positions.size());
     for (std::size_t key = 0; key < keys.positions.size() && key < keys.rotations.size(); ++key)
     {
-        const glm::vec3 angles = ToVec3(keys.rotations[key]);
-        made.push_back(BoneKey{ToVec3(keys.positions[key]), angles, Math::AngleQuaternion(angles)});
+        const glm::vec3 angles = glm::make_vec3(keys.rotations[key].data());
+        made.push_back(BoneKey{glm::make_vec3(keys.positions[key].data()), angles, Math::AngleQuaternion(angles)});
     }
     return made;
 }

@@ -101,12 +101,6 @@ constexpr std::uint8_t NoSetOption = 0xff;
 constexpr std::size_t SetWindowFirstLine = 3;
 constexpr std::size_t SetLabelFirstLine = 4;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // The "\n" lines and the "%s %s" title of the set window (0x40e94b.. and 0x40ea9e..).
 void WriteNewLine(TooltipLines& lines, std::size_t& next)
 {
@@ -170,7 +164,7 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
     const Player::ItemSetOptionList& list = sets.list;
     if (list.count9348 == 0 && list.count9349 == 0)
         return {};
-    const auto title = TextOf(context, SetTitleText, "0x40e995");
+    const auto title = Ui::TextOrError(context.texts, SetTitleText, "0x40e995");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     TooltipLines& lines = context.hud.tooltip;
@@ -438,10 +432,10 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
         sets.byte9305 = 0;
         return {};
     }
-    const auto title = TextOf(context, SetTitleText, "0x40ed26");
+    const auto title = Ui::TextOrError(context.texts, SetTitleText, "0x40ed26");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
-    const auto tail = TextOf(context, SetLabelTailText, "0x40ed21");
+    const auto tail = Ui::TextOrError(context.texts, SetLabelTailText, "0x40ed21");
     if (!tail.HasValue())
         return Core::Unexpected(tail.Error());
     // 0x40ed06..0x40ed64: it does not write the bold of these four (the previous ones' stays).

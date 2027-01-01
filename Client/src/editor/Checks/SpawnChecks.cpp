@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <set>
 #include <span>
@@ -67,12 +66,6 @@ std::vector<NamedValue> Truncated(const MonsterSpawn& spawn, int arrangement)
     return truncated;
 }
 
-// What the table keeps of a value: its low byte.
-int Stored(int value)
-{
-    return static_cast<std::uint8_t>(value);
-}
-
 struct Area
 {
     int left = 0;
@@ -84,11 +77,11 @@ struct Area
 // Where GetPosition (0x40cbb0) looks, or nothing for a fixed spawn.
 std::optional<Area> AreaOf(const MonsterSpawn& spawn, int arrangement)
 {
-    const int x = Stored(spawn.x);
-    const int y = Stored(spawn.y);
+    const int x = StoredByte(spawn.x);
+    const int y = StoredByte(spawn.y);
     if (ServerData::HasArea(arrangement))
     {
-        return Area{x, y, x + std::max(Stored(spawn.x2) - x, 1), y + std::max(Stored(spawn.y2) - y, 1)};
+        return Area{x, y, x + std::max(StoredByte(spawn.x2) - x, 1), y + std::max(StoredByte(spawn.y2) - y, 1)};
     }
     if (arrangement == RandomSpotArrangement)
     {
@@ -160,10 +153,10 @@ void CheckSpawns(const Document::DocumentState& state, std::vector<Finding>& fin
                 add(Codes::SpawnTypeUnknown, ": the type is not in Monster.txt",
                     std::array{NamedValue{"type", spawn.type}});
             }
-            if (!ServerData::ServerAttributesNumber(Stored(spawn.map)))
+            if (!ServerData::ServerAttributesNumber(StoredByte(spawn.map)))
             {
                 add(Codes::SpawnMapNotLoaded,
-                    ": the server loads no attributes for map " + std::to_string(Stored(spawn.map)),
+                    ": the server loads no attributes for map " + std::to_string(StoredByte(spawn.map)),
                     std::array{NamedValue{"map", spawn.map}});
             }
             const std::vector<NamedValue> truncated = Truncated(spawn, arrangement);
@@ -172,7 +165,7 @@ void CheckSpawns(const Document::DocumentState& state, std::vector<Finding>& fin
                 add(Codes::SpawnValueTruncated, ": the server's table does not hold " + Listed(truncated), truncated);
             }
             const std::optional<Area> area = AreaOf(spawn, arrangement);
-            const ServerData::ServerAttributesFile* attributes = ServerAttributesOf(state, Stored(spawn.map));
+            const ServerData::ServerAttributesFile* attributes = ServerAttributesOf(state, StoredByte(spawn.map));
             if (area && attributes != nullptr && !HasAFreeCell(*attributes, *area))
             {
                 add(Codes::SpawnAreaBlocked, ": no free cell where the server places it",

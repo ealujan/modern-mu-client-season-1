@@ -166,11 +166,6 @@ Core::Expected<std::array<int, GateFields.size()>, std::string> GateFieldsOf(con
     return values;
 }
 
-std::string Slashed(std::string name)
-{
-    std::ranges::replace(name, '\\', '/');
-    return name;
-}
 } // namespace
 
 std::optional<std::vector<std::string>> PointerTokens(std::string_view pointer)
@@ -542,7 +537,7 @@ json WorldView(const Document::World& world)
     {
         if (!present)
         {
-            missing.push_back(Slashed(Document::OriginalName({kind, world.number})));
+            missing.push_back(Document::Slashed(Document::OriginalName({kind, world.number})));
         }
     }
     return {{"maps", Document::MapsOf(world.number)},

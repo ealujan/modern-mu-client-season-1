@@ -1,5 +1,6 @@
 #include "Tables/TextTable.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
@@ -84,7 +85,7 @@ std::optional<std::string_view> TextTable::Record(std::size_t index) const&
         return std::nullopt;
     }
     const std::string_view record(m_records.data() + index * TextRecordSize, TextRecordSize);
-    return record.substr(0, record.find('\0'));
+    return Core::UpToNul(record);
 }
 
 Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file, Core::TextEncoding encoding)
@@ -115,11 +116,7 @@ std::string WordsIn(const TextTable* texts, std::string_view context, std::strin
 
 std::string RecordName(std::span<const std::byte> record)
 {
-    const auto end = std::ranges::find(record, std::byte{0});
-    std::string name;
-    for (auto at = record.begin(); at != end; ++at)
-        name.push_back(static_cast<char>(*at));
-    return name;
+    return std::string(Core::UpToNul(record));
 }
 
 std::string RecordName(std::span<const std::byte> record, Core::TextEncoding encoding)

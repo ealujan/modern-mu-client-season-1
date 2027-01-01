@@ -1,4 +1,5 @@
 #include "Kernel/WorldTextQueue.h"
+#include "Core/CStrings.h"
 #include "Core/Letters.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -10,7 +11,7 @@ namespace Client::Kernel
 {
 void QueueWorldText(WorldTextQueue& queue, std::string_view text, const glm::vec3& position)
 {
-    text = Core::FirstLetters(text.substr(0, text.find('\0')), WorldTextSize);
+    text = Core::FirstLetters(Core::UpToNul(text), WorldTextSize);
     queue.push_back(WorldText{.text = std::string(text), .position = position});
 }
 } // namespace Client::Kernel

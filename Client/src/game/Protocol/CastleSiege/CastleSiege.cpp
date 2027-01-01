@@ -1,5 +1,6 @@
 #include "Protocol/CastleSiege/CastleSiege.h"
 
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
@@ -11,6 +12,7 @@
 #include "Network/ReadList.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -37,13 +39,6 @@ template <std::size_t At> using BigQword = Network::Field<std::array<std::byte, 
 
 using ResultByte = Byte<4>;
 
-// The handlers read at fixed offsets whatever the type: in a C2 the subcode and the result are the same pkt[4].
-Network::PacketLayout LayoutOf(const Network::Packet& packet, Network::Opcode opcode,
-                               std::optional<Network::Subcode> subcode, std::size_t minimumSize, std::uint32_t address)
-{
-    return {{packet.Type(), opcode, subcode}, minimumSize, address};
-}
-
 Network::PacketLayout CastleLayout(const Network::Packet& packet, Network::Subcode subcode, std::uint32_t address)
 {
     return LayoutOf(packet, CastleOpcode, subcode, ResultByte::End, address);
@@ -54,11 +49,6 @@ Result ReadAs(const Network::Packet& packet, const Network::PacketLayout& layout
 {
     return Network::ReadPacket(packet, layout,
                                [&read](Network::LayoutReader& reader) { return CastleSiegePacket{read(reader)}; });
-}
-
-std::uint8_t U8At(std::span<const std::byte> bytes, std::size_t at)
-{
-    return std::to_integer<std::uint8_t>(bytes[at]);
 }
 
 std::uint64_t BigEndian(std::span<const std::byte> bytes)
@@ -330,8 +320,8 @@ SiegeGuildEntry SiegeGuildEntryOf(std::span<const std::byte, SiegeGuildEntrySize
 {
     return {.name = CopyOf<GuildNameSize>(bytes),
             .marks = static_cast<std::uint32_t>(BigEndian(bytes.subspan<8, 4>())),
-            .first = U8At(bytes, 0xc),
-            .second = U8At(bytes, 0xd)};
+            .first = Core::U8At(bytes, 0xc),
+            .second = Core::U8At(bytes, 0xd)};
 }
 
 Result ReadSiegeGuildList(const Network::Packet& packet)
@@ -352,7 +342,9 @@ Result ReadSiegeGuildList(const Network::Packet& packet)
 // B5, 0x4dfd80: each record as it passes it to 0x64d310.
 RegisteredGuildEntry RegisteredGuildEntryOf(std::span<const std::byte, RegisteredGuildEntrySize> bytes)
 {
-    return {.first = U8At(bytes, 0), .second = U8At(bytes, 1), .name = CopyOf<GuildNameSize>(bytes.subspan<2>())};
+    return {.first = Core::U8At(bytes, 0),
+            .second = Core::U8At(bytes, 1),
+            .name = CopyOf<GuildNameSize>(bytes.subspan<2>())};
 }
 
 Result ReadRegisteredGuildList(const Network::Packet& packet)
@@ -373,7 +365,7 @@ Result ReadRegisteredGuildList(const Network::Packet& packet)
 // B6, 0x4e0ed0.
 MinimapPoint MinimapPointOf(std::span<const std::byte, MinimapPointSize> bytes)
 {
-    return {.x = U8At(bytes, 0), .y = U8At(bytes, 1)};
+    return {.x = Core::U8At(bytes, 0), .y = Core::U8At(bytes, 1)};
 }
 
 Result ReadMinimapPoints(const Network::Packet& packet)

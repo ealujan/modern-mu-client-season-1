@@ -1,5 +1,6 @@
 #include "Ui/LetterWindows.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/TextCodec.h"
@@ -15,13 +16,13 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Ui/OldWindows.h"
 #include "Crt/SprintfFormat.h"
 #include "Protocol/Movement/Movement.h"
 #include "Ui/TextField.h"
 #include "Audio/SoundId.h"
+#include "Math/X87.h"
 #include "Sound/SoundIds.h"
 #include "Tables/TextIndex.h"
 #include "Ui/UiTexts.h"
@@ -48,8 +49,8 @@ namespace Client::Ui
 {
 namespace
 {
-using Ui::OldDraw::RatioX;
-using Ui::OldDraw::Truncate;
+using Math::Truncate;
+using Render::RatioXOrOne;
 
 // The queue's messages (06 § Las ventanas viejas).
 constexpr std::int32_t RaisedType = 6;
@@ -133,11 +134,6 @@ constexpr std::int32_t TitleNames = 3;
 constexpr std::string_view TitleSeparator = ", ";
 constexpr std::string_view TitleMore = "...";
 
-Core::Expected<void, std::string> Cut(std::string what)
-{
-    return Core::Unexpected(std::move(what));
-}
-
 std::string TextOf(const Ui::OldWindowStepView& view, std::size_t index)
 {
     return view.texts != nullptr ? view.texts->At(index) : std::string();
@@ -161,8 +157,9 @@ Core::Expected<void, std::string> CallThePortrait(const Ui::OldWindowStepView* v
                                                   std::int32_t delta = 0)
 {
     if (view == nullptr || !view->portrait)
-        return Cut(std::string(where) + ": el personaje del retrato de las cartas (vtable 0x6ba008) es de Scenes "
-                                        "(P-C212)");
+        return Core::Unexpected(std::string(where) +
+                                ": el personaje del retrato de las cartas (vtable 0x6ba008) es de Scenes "
+                                "(P-C212)");
     return view->portrait(portrait, call, delta);
 }
 
@@ -366,12 +363,6 @@ void PostToTheList(Ui::OldWindowManager& manager, Ui::OldList& list, std::size_t
     DrainTheList(manager, list, size);
 }
 
-// strncpy(dest, text, n) over a zeroed buffer: up to the first '\0' and at most n letters.
-std::string Bounded(std::string_view text, std::size_t letters)
-{
-    return std::string(Core::FirstLetters(text.substr(0, text.find('\0')), letters));
-}
-
 // 0x460130, the vtable + 0x98 of the chat's lines (0x45fea0 passes it with the name at +4 and the text at +0xf of each
 // line): with under 20 bytes between the name and the text (unsigned, 0x46019a), the whole line at the front of
 // `wrappedRows`; otherwise, the text split into up to 10 lines of the list's width minus 0x1e, the first with indent
@@ -390,10 +381,10 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
         return {};
     }
     if (measure == nullptr)
-        return Cut("0x4601a8: partir un renglón del chat sin la medida");
+        return Core::Unexpected(std::string("0x4601a8: partir un renglón del chat sin la medida"));
     const Render::Text::TextExtent name = measure->measure.Measure(measure->dcFont, shownName);
     // FILD of cx + 5, FDIV of the float and _ftol.
-    const std::int32_t indent = Truncate(static_cast<double>(name.width + NameGap) / RatioX(measure->screen));
+    const std::int32_t indent = Truncate(static_cast<double>(name.width + NameGap) / RatioXOrOne(measure->screen));
     auto wrapped = Ui::WrapByWidth(line.text, measure->measure, measure->dcFont, measure->screen,
                                    chat.lines.base.width - WrapInset, ChatWrapLines, indent);
     if (!wrapped.HasValue())
@@ -403,7 +394,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
     Ui::ChatLine piece = line;
     if (!pieces.lines[0].empty())
     {
-        piece.text = Bounded(pieces.lines[0], Ui::ChatTextLetters);
+        piece.text = Core::BoundedCopy(pieces.lines[0], Ui::ChatTextLetters);
         rows.push_front(piece);
     }
     piece.name.clear();
@@ -412,7 +403,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
         const std::string& text = pieces.lines[static_cast<std::size_t>(at)];
         if (text.empty())
             continue;
-        piece.text = Bounded(text, Ui::ChatTextLetters);
+        piece.text = Core::BoundedCopy(text, Ui::ChatTextLetters);
         rows.push_front(piece);
     }
     return {};
@@ -428,11 +419,11 @@ Core::Expected<void, std::string> WrapALetterLine(Ui::OldLetterPart& letter, con
     std::deque<std::string>& rows = letter.wrappedRows;
     if (Core::LettersIn(line) < ShortLine)
     {
-        rows.push_front(Bounded(line, Ui::ChatTextLetters));
+        rows.push_front(Core::BoundedCopy(line, Ui::ChatTextLetters));
         return {};
     }
     if (measure == nullptr)
-        return Cut("0x465494: partir un renglón de una carta sin la medida");
+        return Core::Unexpected(std::string("0x465494: partir un renglón de una carta sin la medida"));
     auto wrapped = Ui::WrapByWidth(line, measure->measure, measure->dcFont, measure->screen,
                                    letter.lines.base.width - WrapInset, LetterWrapLines, 0);
     if (!wrapped.HasValue())
@@ -443,7 +434,7 @@ Core::Expected<void, std::string> WrapALetterLine(Ui::OldLetterPart& letter, con
     {
         const std::string& text = pieces.lines[static_cast<std::size_t>(at)];
         if (!text.empty())
-            rows.push_front(Bounded(text, Ui::ChatTextLetters));
+            rows.push_front(Core::BoundedCopy(text, Ui::ChatTextLetters));
     }
     return {};
 }
@@ -754,7 +745,7 @@ std::string ConvertTheBody(const std::string& body)
         ++from;
         ++into;
     }
-    converted = converted.substr(0, converted.find('\0'));
+    converted = Core::UpToNul(converted);
     if (converted.size() > BodyLimit)
         converted.resize(BodyLimit);
     return converted;
@@ -928,7 +919,7 @@ Core::Expected<void, std::string> ToggleTheInvites(Ui::OldWindowManager& manager
     // 0x494c4b..0x494c5d and 0x494d6a..0x494d76: the maximum width, ftol(540 / rx (+ 80 with the invite list)).
     constexpr double MaxWidthBase = 540.0;
     constexpr double MaxWidthWithInvites = 80.0;
-    const double rx = view.measure != nullptr ? RatioX(view.measure->screen) : 1.0;
+    const double rx = view.measure != nullptr ? RatioXOrOne(view.measure->screen) : 1.0;
     if (part.mode == 1)
     {
         part.mode = 2;
@@ -1079,7 +1070,7 @@ Core::Expected<void, std::string> ReadTheLetter(Ui::OldWindowManager& manager, s
     if (const std::vector<std::byte>* kept = KeptLetter(manager.letterModel, index); kept != nullptr)
     {
         if (!view.replayLetter)
-            return Cut(std::string(where) + ": 0x4dcb70 sobre la carta guardada sin el juego");
+            return Core::Unexpected(std::string(where) + ": 0x4dcb70 sobre la carta guardada sin el juego");
         const std::vector<std::byte> copy = *kept;
         return view.replayLetter(copy);
     }
@@ -1350,10 +1341,10 @@ void PlaceTheWriteEdits(const LetterKindRequest& made, OldLetterPart& letter, st
     const OldWindowMeasure& measure = made.measure;
     // GetTextExtentPointA of the 1000 with the DC's font ([0x57634f4]) and 0x497fd3..0x497fe2: ftol(cx / rx + 0.5).
     constexpr double HalfPixel = 0.5;
-    const std::int32_t toWidth = OldDraw::Truncate(
-        static_cast<double>(measure.measure.Measure(measure.dcFont, made.texts.At(Ui::ToText)).width) /
-            OldDraw::RatioX(measure.screen) +
-        HalfPixel);
+    const std::int32_t toWidth =
+        Math::Truncate(static_cast<double>(measure.measure.Measure(measure.dcFont, made.texts.At(Ui::ToText)).width) /
+                           Render::RatioXOrOne(measure.screen) +
+                       HalfPixel);
     letter.to.base.width = 0xee;
     letter.to.base.height = 0xe;
     Ui::PlaceTheBase(letter.to.base, id, 0, toWidth, 3);
@@ -1939,7 +1930,7 @@ Core::Expected<void, std::string> AddAChatLine(Ui::OldWindowManager& manager, Ui
     // 0x45f6f0: the name (strncpy 0xb) and the text (strncpy 0x100) to the first deque if either is not empty, and the
     // vtable + 0x90.
     Ui::ChatLine line{
-        .name = std::move(name), .text = Bounded(text, Ui::ChatTextLetters), .kind = kind, .extra = extra};
+        .name = std::move(name), .text = Core::BoundedCopy(text, Ui::ChatTextLetters), .kind = kind, .extra = extra};
     if (line.name.empty() && line.text.empty())
         return {};
     chat.chat.lineRows.push_back(std::move(line));
@@ -2098,14 +2089,14 @@ Core::Expected<void, std::string> SetTheLetter(Ui::OldWindowManager& manager, Ui
     letter.entry = entry;
     // strtok(copy, "\n") (0x6c6484): empty lines do not stay; each one to the list's vtable + 0x94 (0x464ae0): strncpy
     // 0x3e9 to the first deque, the vtable + 0x58 with 0 (0x47c670, the choice at 0) and the + 0x90.
-    body = body.substr(0, body.find('\0'));
+    body = Core::UpToNul(body);
     std::size_t from = 0;
     while (from < body.size())
     {
         const std::size_t end = std::min(body.find('\n', from), body.size());
         if (end > from)
         {
-            letter.lineRows.push_back(Bounded(body.substr(from, end - from), LetterLineLetters));
+            letter.lineRows.push_back(Core::BoundedCopy(body.substr(from, end - from), LetterLineLetters));
             Ui::SelectInTheList(letter.lines, letter.lineRows.size(), 0);
             if (auto rewrapped = RewrapTheLines(manager, letter, measure); !rewrapped.HasValue())
                 return rewrapped;

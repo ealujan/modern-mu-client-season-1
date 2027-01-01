@@ -57,7 +57,7 @@ inline void SetTheOpenDialog(DialogState& dialogs, std::int32_t id)
     ++dialogs.openings;
 }
 
-// The waiting dialog becomes the open one.
+// The waiting dialog becomes the open one (0x62da70, 0x628280 and the inline copies, as 0x625a49).
 inline void OpenTheWaitingDialog(DialogState& dialogs)
 {
     SetTheOpenDialog(dialogs, dialogs.pending);

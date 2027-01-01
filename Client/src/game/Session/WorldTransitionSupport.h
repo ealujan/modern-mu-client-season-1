@@ -9,15 +9,15 @@
 namespace Client::Kernel
 {
 struct ActorState;
-} // namespace Client::Kernel
-
-namespace Client::Kernel
-{
 struct WorldEntryResources;
+class WorldState;
 } // namespace Client::Kernel
 
 namespace Client::Session
 {
+// The actor of WorldState::HeroSlot, which the F3 03 draws and builds and the regen builds again. WorldState::Hero is
+// another one until SetHero publishes the slot.
+[[nodiscard]] Kernel::ActorState& HeroInItsSlot(Kernel::WorldState& world);
 [[nodiscard]] Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                                    const Kernel::WorldEntryResources& resources);
 [[nodiscard]] Core::Expected<void, std::string> LoadTransitionMap(std::uint8_t map, std::uint16_t playerKey,

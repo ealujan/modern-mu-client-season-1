@@ -13,6 +13,7 @@
 #include "Ui/GameKeys.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameUiContext.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WindowLayouts.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -44,7 +45,6 @@ namespace Client::CastleSiege
 namespace
 {
 namespace Castle = Protocol::CastleSiege;
-using CastleUi::ConsumeClick;
 using CastleUi::Send;
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 constexpr std::int32_t ListTab = 2;
@@ -90,7 +90,7 @@ Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::Pa
 {
     if (!context.world.Mouse().pendingClick || !Hit(context, button))
         return {};
-    ConsumeClick(context.world);
+    Kernel::UseTheButtonsClick(context.world.Mouse());
     context.world.RequestSound(ClickSound);
     // The button calls the window's logical destructor, not the wrapper that also closes its companions.
     Ui::PanelRegistry panels(context);
@@ -275,7 +275,7 @@ Core::Expected<void, std::string> EnterHunt(const Ui::GameUiContext& context, co
                 return Core::Unexpected(std::move(popup).Error());
         }
     }
-    ConsumeClick(world);
+    Kernel::UseTheButtonsClick(world.Mouse());
     return {};
 }
 
@@ -293,21 +293,21 @@ Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, con
             Hit(context, Zone(states, CastleLayer::Hunt, "casilla-clic", -1,
                               {.x = window.x + 20, .y = window.y + 115, .width = 150, .height = 24})))
         {
-            ConsumeClick(context.world);
+            Kernel::UseTheButtonsClick(context.world.Mouse());
             if (auto sent = Send(context, Castle::WriteHuntZoneGate(static_cast<std::uint8_t>(window.allowed ^ 1u)));
                 !sent.HasValue())
                 return sent;
         }
         if (Click(context, window.commit))
         {
-            ConsumeClick(context.world);
+            Kernel::UseTheButtonsClick(context.world.Mouse());
             if (auto sent = Send(context, Castle::WriteTaxRate(3, static_cast<std::uint32_t>(window.editedFee)));
                 !sent.HasValue())
                 return sent;
         }
         if (Click(context, window.plus))
         {
-            ConsumeClick(context.world);
+            Kernel::UseTheButtonsClick(context.world.Mouse());
             window.editedFee = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(window.editedFee) +
                                                            static_cast<std::uint32_t>(window.step));
             if (window.editedFee > window.max)
@@ -315,7 +315,7 @@ Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, con
         }
         if (Click(context, window.minus))
         {
-            ConsumeClick(context.world);
+            Kernel::UseTheButtonsClick(context.world.Mouse());
             window.editedFee = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(window.editedFee) -
                                                            static_cast<std::uint32_t>(window.step));
             if (window.editedFee < 0)

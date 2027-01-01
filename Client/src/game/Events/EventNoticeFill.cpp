@@ -1,5 +1,6 @@
 #include "Events/EventNoticeFill.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/TextCodec.h"
@@ -311,12 +312,6 @@ Result FillTheEventTime(Ui::GameHudContext& context, EventTimeView& view)
     return {};
 }
 
-template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
-{
-    const auto end = std::ranges::find(name, '\0');
-    return {name.data(), static_cast<std::size_t>(end - name.begin())};
-}
-
 // One of Text.bmd's lines of the outcome, printed with no arguments, in the DC's font.
 Core::Expected<std::string, std::string> OutcomeLine(Ui::GameHudContext& context, std::size_t index)
 {
@@ -330,13 +325,13 @@ Core::Expected<std::string, std::string> OutcomeLine(Ui::GameHudContext& context
 void FillTheSides(Ui::GameHudContext& context, const Kernel::GuildWarOutcomeState& outcome, EventTimeView& view)
 {
     context.hud.textColors.text = Ui::KitColors::White;
-    const std::string first(NameOf(outcome.firstName));
+    const std::string first(Core::UpToNul(outcome.firstName));
     // 0x5767904 follows right after the second name: the sprintf reads its bytes if the zero is missing in the ten.
     std::array<char, 13> secondBytes{};
     std::ranges::copy(outcome.secondName, secondBytes.begin());
     secondBytes[10] = static_cast<char>(outcome.secondScore & 0xffu);
     secondBytes[11] = static_cast<char>(outcome.secondScore >> 8);
-    const std::string second(NameOf(secondBytes));
+    const std::string second(Core::UpToNul(secondBytes));
     view.nameLefts = {230 - static_cast<std::int32_t>(first.size()) * 5,
                       400 - static_cast<std::int32_t>(second.size()) * 5};
     const Core::TextEncoding server = context.world.Encodings().server;

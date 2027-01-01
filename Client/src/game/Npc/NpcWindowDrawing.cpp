@@ -9,7 +9,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Math/X87.h"
-#include "Models/LogicalAccess.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/Text/FontSet.h"
@@ -21,6 +20,7 @@
 #include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
 #include "Ui/ItemMarks.h"
+#include "Ui/OwnRecordAccess.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/ZenText.h"
 
@@ -75,17 +75,6 @@ constexpr float FeePerSquaredLevel = std::bit_cast<float>(0x3d23d70bu);
 using Math::F32;
 using Math::Truncate;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
-Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
-{
-    return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-}
-
 // 0x5f5457..0x5f55fc: the warehouse fee, _ftol(level² · 0.04f) plus 2 · level when locked; below 1 is 1, from 1000
 // it drops to the hundred and from 100 to the ten (C division).
 std::int32_t WarehouseFee(std::uint16_t level, bool locked)
@@ -121,7 +110,7 @@ Core::Expected<Ui::HelpView, std::string> HelpOf(Ui::GameHudContext& context, co
     if (!MouseOnTheButton(context, box))
         return Ui::HelpView{};
     SelectFont(context, FontKind::Normal);
-    auto text = TextOf(context, help, where);
+    auto text = Ui::TextOrError(context.texts, help, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     context.hud.textColors = AfterTheHelpColors;
@@ -140,12 +129,12 @@ Core::Expected<void, std::string> FillTheShopTitle(Ui::GameHudContext& context, 
 {
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = WindowTitleColors;
-    auto title = TextOf(context, ShopTitleText, "0x5f4807");
+    auto title = Ui::TextOrError(context.texts, ShopTitleText, "0x5f4807");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     view.title = title.Value();
     KeepTheTitleMeasure(context, title.Value());
-    auto taxFormat = TextOf(context, ShopTaxText, "0x5f4823");
+    auto taxFormat = Ui::TextOrError(context.texts, ShopTaxText, "0x5f4823");
     if (!taxFormat.HasValue())
         return Core::Unexpected(taxFormat.Error());
     const std::string tax = Crt::Sprintf(taxFormat.Value(), taxes.shop);
@@ -181,7 +170,7 @@ Core::Expected<void, std::string> FillTheRepairAllPrice(Ui::GameHudContext& cont
     view.priceKind = Ui::ZenKindOf(price);
     context.hud.textColors = WindowPriceColors;
     SelectFont(context, FontKind::Bold);
-    auto label = TextOf(context, RepairAllPriceText, "0x5f4dae");
+    auto label = Ui::TextOrError(context.texts, RepairAllPriceText, "0x5f4dae");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.priceLabel = label.Value();
@@ -237,10 +226,10 @@ Core::Expected<void, std::string> FillTheWarehouseTitle(Ui::GameHudContext& cont
 {
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = WindowTitleColors;
-    auto name = TextOf(context, WarehouseTitleText, "0x5f4f22");
+    auto name = Ui::TextOrError(context.texts, WarehouseTitleText, "0x5f4f22");
     if (!name.HasValue())
         return Core::Unexpected(name.Error());
-    auto state = TextOf(context, view.locked ? LockedText : UnlockedText, "0x5f4f1a");
+    auto state = Ui::TextOrError(context.texts, view.locked ? LockedText : UnlockedText, "0x5f4f1a");
     if (!state.HasValue())
         return Core::Unexpected(state.Error());
     const std::string title = std::format("{} ({})", name.Value(), state.Value());
@@ -255,13 +244,13 @@ Core::Expected<void, std::string> FillTheStoredZen(Ui::GameHudContext& context, 
     SelectFont(context, FontKind::Bold);
     std::uint32_t zen = 0;
     {
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         zen = context.world.OwnCharacter().warehouseZen;
     }
     view.zen = Ui::FormatZen(zen);
     view.zenKind = Ui::ZenKindOf(zen);
     context.hud.textColors = WindowPriceColors;
-    auto label = TextOf(context, ZenText, "0x5f52bf");
+    auto label = Ui::TextOrError(context.texts, ZenText, "0x5f52bf");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.zenLabel = label.Value();
@@ -276,7 +265,7 @@ Core::Expected<void, std::string> FillTheWarehouseFee(Ui::GameHudContext& contex
 {
     context.hud.textColors = VaultFeeLabelColors;
     SelectFont(context, FontKind::Bold);
-    auto label = TextOf(context, FeeText, "0x5f538a");
+    auto label = Ui::TextOrError(context.texts, FeeText, "0x5f538a");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.feeLabel = label.Value();
@@ -284,7 +273,7 @@ Core::Expected<void, std::string> FillTheWarehouseFee(Ui::GameHudContext& contex
     context.hud.textColors.text = WindowPriceColors.text;
     std::int32_t fee = 0;
     {
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         fee = WarehouseFee(context.world.OwnCharacter().level, view.locked);
     }
     view.fee = Ui::FormatZen(static_cast<std::uint32_t>(fee));
@@ -335,7 +324,7 @@ Core::Expected<void, std::string> FillTheWarehouse(Ui::GameHudContext& context, 
 Core::Expected<void, std::string> FillTheText(Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                               std::string& shown)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     shown = text.Value();
@@ -376,11 +365,6 @@ void Show(const std::function<std::optional<Layout>(const View&)>& port, const V
         layout = *placed;
 }
 
-void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
-{
-    ui.npcWindowX = window.left;
-    ui.npcWindowY = window.top;
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -390,12 +374,12 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::ShopLayout& layout = ui.npcLayouts.shop;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     ShopView view;
     if (auto filled = FillTheShop(context, npc, taxes, layout, view); !filled.HasValue())
         return filled;
     Show(npc.ports.showShop, view, layout);
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 
@@ -406,12 +390,12 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::VaultLayout& layout = ui.npcLayouts.vault;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     VaultView view;
     if (auto filled = FillTheWarehouse(context, layout, view); !filled.HasValue())
         return filled;
     Show(ports.showVault, view, layout);
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 

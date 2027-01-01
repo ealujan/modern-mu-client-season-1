@@ -44,6 +44,9 @@ antes de commitear.
 
 - Antes de escribir lógica nueva, fijate si ya existe algo parecido. No dupliques.
 - Si dos o más lugares necesitan lo mismo, sacalo a una función o un helper.
+- En el cliente, `check_repeated_functions.py` hace fallar el CI si una función corta aparece igual en dos archivos,
+  aunque cambien los nombres: va en el módulo más bajo que la necesita (`Core/`, `Math/`, `Kernel/`, `Ui/`…). Una copia
+  que se queda lleva su motivo en `repeated-functions-exceptions.tsv`.
 - Parámetros generales cuando no cuesta nada, pero sin abstraer para futuros hipotéticos.
 
 ## 5. Capas separadas

@@ -1,6 +1,7 @@
 #include "Data/DataPath.h"
 
 #include "Core/Ascii.h"
+#include "Core/CStrings.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -16,11 +17,6 @@ namespace
 bool IsSeparator(char c)
 {
     return c == '\\' || c == '/';
-}
-
-std::string_view UpToFirstNul(std::string_view text)
-{
-    return text.substr(0, text.find('\0'));
 }
 
 // "\\x", "/x" and "C:\\x" are not relative to Data\, and "x\\" names a folder, not a file.
@@ -125,7 +121,7 @@ std::optional<std::filesystem::path> ResolveDataPath(const std::filesystem::path
         error = std::make_error_code(std::errc::invalid_argument);
         return std::nullopt;
     }
-    const std::string_view path = UpToFirstNul(originalPath);
+    const std::string_view path = Client::Core::UpToNul(originalPath);
     if (!IsDataRelative(path))
     {
         return std::nullopt;

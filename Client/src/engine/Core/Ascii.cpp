@@ -23,4 +23,9 @@ bool EqualsIgnoringAsciiCase(std::string_view a, std::string_view b)
 {
     return std::ranges::equal(a, b, std::ranges::equal_to{}, ToLowerAscii, ToLowerAscii);
 }
+
+bool EndsWithIgnoringAsciiCase(std::string_view text, std::string_view suffix)
+{
+    return text.size() >= suffix.size() && EqualsIgnoringAsciiCase(text.substr(text.size() - suffix.size()), suffix);
+}
 } // namespace Client::Core

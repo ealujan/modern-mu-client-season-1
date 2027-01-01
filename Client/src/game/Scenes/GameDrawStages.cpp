@@ -15,6 +15,7 @@
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
+#include "Maps/MapText.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Pass3D.h"
 #include "Scenes/FrameScript.h"
@@ -135,7 +136,7 @@ StageResult CheckTheLoadedMap(GameFrame& frame)
 {
     const Terrain::WorldTerrain& terrain = MapTerrain(frame);
     if (!terrain.mapping || !terrain.heights || !terrain.attributes || !terrain.lighting)
-        return Core::Unexpected("0x6371a0: el " + MapText(frame.context.world->CurrentMap()) +
+        return Core::Unexpected("0x6371a0: el " + Maps::MapText(frame.context.world->CurrentMap()) +
                                 " no está cargado (0x61a560)");
     return Then(UploadTheTiles(frame, static_cast<std::uint8_t>(frame.context.world->CurrentMap())));
 }

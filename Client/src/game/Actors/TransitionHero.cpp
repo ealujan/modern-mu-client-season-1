@@ -20,10 +20,6 @@
 
 namespace Client::Actors
 {
-Kernel::ActorState& PublishedHero(const Kernel::WorldEntryResources& resources)
-{
-    return resources.world.Hero();
-}
 Core::Expected<ActorStopContext, std::string> TransitionStopContext(const Kernel::ActorState& actor,
                                                                     const Kernel::WorldEntryResources& resources)
 {
@@ -54,8 +50,8 @@ Core::Expected<void, std::string> DressTransitionHero(Kernel::ActorState& actor,
     if (!stop.HasValue())
         return Core::Unexpected(stop.Error());
     const ActorEquipmentContext context{
-        world.OwnCharacter(), world.OwnRecordDepth(),  PublishedHero(resources), world.FullSetScan(),
-        stop.Value(),         resources.itemSetTables, &world.ItemSets(),        Player::HeldItemOf(world.Cursor())};
+        world.OwnCharacter(), world.OwnRecordDepth(),  resources.world.Hero(), world.FullSetScan(),
+        stop.Value(),         resources.itemSetTables, &world.ItemSets(),      Player::HeldItemOf(world.Cursor())};
     const auto dressed = ApplyActorEquipment(actor, context);
     if (!dressed.HasValue())
         return Core::Unexpected(dressed.Error());

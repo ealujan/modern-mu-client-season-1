@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 
 #include "Kernel/DrawTailState.h"
-#include <bit>
+#include "Math/WrappedIntegers.h"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -14,10 +14,6 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
-std::int32_t Decrement(std::int32_t value)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(value) - 1u);
-}
 bool Shift(Kernel::RibbonState& ribbon)
 {
     if (ribbon.count >= static_cast<std::int32_t>(Kernel::RibbonPointCount))
@@ -76,13 +72,13 @@ Core::Expected<void, std::string> StepRibbons(std::span<Kernel::RibbonState> rib
     {
         if (!ribbon.alive)
             continue;
-        ribbon.life = Decrement(ribbon.life);
-        ribbon.count = Decrement(ribbon.count);
+        ribbon.life = Math::WrappedSubtract(ribbon.life, 1);
+        ribbon.count = Math::WrappedSubtract(ribbon.count, 1);
         if (ribbon.count > 0 && !Shift(ribbon))
             return Core::Unexpected(std::string("0x52e522: la historia de la cinta excede sus30 puntos"));
         if (ribbon.life > 0)
             continue;
-        ribbon.count = Decrement(ribbon.count);
+        ribbon.count = Math::WrappedSubtract(ribbon.count, 1);
         if (ribbon.count <= 0)
             ribbon.alive = false;
     }

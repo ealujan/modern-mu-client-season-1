@@ -1,5 +1,4 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/PartyWindows.h"
@@ -8,9 +7,9 @@
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 #include "Social/DuelView.h"
 #include "Social/SocialState.h"
@@ -27,14 +26,6 @@ namespace Client::Scenes
 {
 namespace
 {
-// The canvas where a window is laid out and drawn: the drawn screen's in a draw, the last drawn one's in a step
-// (GameFrame::screen, the 640 x 480 reference before the first draw).
-Render::CanvasTransform CanvasOf(const GameFrame& frame, Render::Canvas canvas)
-{
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    return Render::ScreenLayout::For(screen).Transform(canvas);
-}
-
 // A piece's document drawn, in a draw, after the ported batch before it.
 template <typename Windows, typename... Layer>
 void DrawTheDocument(const GameFrame& frame, Windows& windows, const Render::CanvasTransform& on, Layer... layer)

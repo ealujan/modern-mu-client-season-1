@@ -1,6 +1,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/Widget.h"
 
+#include "Core/CStrings.h"
 #include "Core/TextCodec.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditInput.h"
@@ -33,11 +34,6 @@ Ui::TextField& FieldOf(ChatInputState& input, ChatFocus focus)
     return focus == ChatFocus::Whisper ? input.whisper.text : input.message.text;
 }
 
-std::int32_t LengthOf(const ChatBuffer& buffer)
-{
-    return static_cast<std::int32_t>(CStringOf(buffer).size());
-}
-
 // 0x467ec0, the vtable + 0x50: WM_GETTEXT, up to `limit` bytes and the '\0'.
 void GetTextInto(ChatBuffer& buffer, const Ui::TextField& field)
 {
@@ -47,7 +43,7 @@ void GetTextInto(ChatBuffer& buffer, const Ui::TextField& field)
 // 0x467ee0, the vtable + 0x4c, with the server's bytes.
 void SetTextOf(Ui::TextField& field, std::string_view text)
 {
-    const std::string_view value = text.substr(0, text.find('\0'));
+    const std::string_view value = Core::UpToNul(text);
     if (value.size() < SetTextLimit)
         field.SetEncoded(value);
 }
@@ -93,7 +89,12 @@ Ui::OldEdit* ChatEditWithFocus(ChatInputState& input)
 std::string_view CStringOf(const ChatBuffer& buffer)
 {
     const std::string_view all(buffer.data(), buffer.size());
-    return all.substr(0, all.find('\0'));
+    return Core::UpToNul(all);
+}
+
+std::int32_t LengthOf(const ChatBuffer& buffer)
+{
+    return static_cast<std::int32_t>(CStringOf(buffer).size());
 }
 
 void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text)
@@ -247,7 +248,7 @@ void SetTheChatFields(ChatInputState& input, std::optional<std::string_view> mes
 
 void RememberTheMessage(ChatInputState& input, std::string_view said)
 {
-    const std::string_view value = said.substr(0, said.find('\0'));
+    const std::string_view value = Core::UpToNul(said);
     if (value.empty())
         return;
     ChatHistory& history = input.history;

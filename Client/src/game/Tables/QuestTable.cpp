@@ -1,5 +1,6 @@
 #include "Tables/QuestTable.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
@@ -77,8 +78,7 @@ QuestCondition ReadCondition(std::span<const std::byte> bytes)
 
 std::string_view NameOf(const QuestRecord& quest)
 {
-    const std::string_view name(quest.name.data(), quest.name.size());
-    return name.substr(0, name.find('\0'));
+    return Core::UpToNul(quest.name);
 }
 
 std::string NameOf(const QuestRecord& quest, Core::TextEncoding encoding)

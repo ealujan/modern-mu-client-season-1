@@ -34,6 +34,9 @@ struct ProjectError
     std::vector<Checks::Finding> findings;
 };
 
+// Without findings.
+[[nodiscard]] ProjectError MakeError(ProjectErrorKind kind, const std::filesystem::path& path, std::string message);
+
 // "InvalidData", as muworld prints it.
 [[nodiscard]] std::string_view DataErrorName(Data::DataError error);
 } // namespace Client::Project

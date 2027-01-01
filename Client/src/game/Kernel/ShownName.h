@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/CStrings.h"
 #include "Core/TextCodec.h"
 
 #include <array>
@@ -14,7 +15,7 @@ namespace Client::Kernel
 {
 [[nodiscard]] inline std::string ShownName(std::string_view name, Core::TextEncoding server)
 {
-    const std::string_view shown = name.substr(0, name.find('\0'));
+    const std::string_view shown = Core::UpToNul(name);
     return Core::Decode(server, std::as_bytes(std::span(shown)));
 }
 

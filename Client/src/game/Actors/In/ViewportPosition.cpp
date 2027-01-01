@@ -7,6 +7,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
+#include "Models/LogicalAccess.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Particles/ParticleBurst.h"
 
@@ -29,10 +30,10 @@ Core::Expected<void, std::string> ApplyViewportPosition(const Protocol::Actors::
         constexpr float PushScale = 400.0f;
         constexpr Audio::SoundId PushSound{0x1b};
         actor.floatE4 = PushSpeed;
-        const std::uint8_t x = ReadCell(actor.cellX, actor.cellXAccesses, random);
+        const std::uint8_t x = Models::ReadProtected(actor.cellX, actor.cellXAccesses, random);
         actor.floatD0 =
             static_cast<float>(static_cast<std::int32_t>(position.x) - static_cast<std::int32_t>(x)) * PushScale;
-        const std::uint8_t y = ReadCell(actor.cellY, actor.cellYAccesses, random);
+        const std::uint8_t y = Models::ReadProtected(actor.cellY, actor.cellYAccesses, random);
         actor.floatCC =
             static_cast<float>(static_cast<std::int32_t>(y) - static_cast<std::int32_t>(position.y)) * PushScale;
         // 0x41ed10(0x1b, 0, 0).

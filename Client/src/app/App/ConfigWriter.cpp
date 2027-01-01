@@ -1,6 +1,7 @@
 #include "App/ConfigWriter.h"
 
 #include "App/Config.h"
+#include "App/ConfigLines.h"
 #include "Core/Ascii.h"
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
@@ -44,37 +45,6 @@ struct Line
     std::string end;
 };
 
-bool IsBlank(char c)
-{
-    return c == ' ' || c == '\t';
-}
-
-// The same rules as Config.cpp: a `;` at the start or after a blank starts a comment, and the blanks around are cut.
-std::string_view Trim(std::string_view text)
-{
-    while (!text.empty() && IsBlank(text.front()))
-    {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && IsBlank(text.back()))
-    {
-        text.remove_suffix(1);
-    }
-    return text;
-}
-
-std::string_view WithoutComment(std::string_view line)
-{
-    for (std::size_t i = 0; i < line.size(); ++i)
-    {
-        if (line[i] == ';' && (i == 0 || IsBlank(line[i - 1])))
-        {
-            return line.substr(0, i);
-        }
-    }
-    return line;
-}
-
 std::vector<Line> SplitLines(std::string_view text)
 {
     std::vector<Line> lines;
@@ -113,7 +83,7 @@ std::string_view Meaningful(const std::vector<Line>& lines, std::size_t index)
     {
         text.remove_prefix(Utf8Bom.size());
     }
-    return Trim(WithoutComment(text));
+    return WithoutBlanksAround(WithoutComment(text));
 }
 
 std::optional<std::string_view> SectionOf(std::string_view meaningful)
@@ -122,7 +92,7 @@ std::optional<std::string_view> SectionOf(std::string_view meaningful)
     {
         return std::nullopt;
     }
-    return Trim(meaningful.substr(1, meaningful.size() - 2));
+    return WithoutBlanksAround(meaningful.substr(1, meaningful.size() - 2));
 }
 
 std::optional<std::string_view> KeyOf(std::string_view meaningful)
@@ -132,7 +102,7 @@ std::optional<std::string_view> KeyOf(std::string_view meaningful)
     {
         return std::nullopt;
     }
-    return Trim(meaningful.substr(0, equals));
+    return WithoutBlanksAround(meaningful.substr(0, equals));
 }
 
 // Where a change lands in the lines.
@@ -181,12 +151,12 @@ void ReplaceValue(Line& line, std::string_view value, bool hasBom)
     const std::string_view code = WithoutComment(text);
     const std::size_t equals = code.find('=');
     std::size_t end = code.size();
-    while (end > equals + 1 && IsBlank(code[end - 1]))
+    while (end > equals + 1 && Core::IsAsciiBlank(code[end - 1]))
     {
         --end;
     }
     std::size_t start = equals + 1;
-    while (start < end && IsBlank(code[start]))
+    while (start < end && Core::IsAsciiBlank(code[start]))
     {
         ++start;
     }
@@ -206,7 +176,7 @@ void InsertLine(std::vector<Line>& lines, std::size_t at, std::string text, std:
 
 void AppendSection(std::vector<Line>& lines, const ConfigChange& change, std::string_view lineEnd)
 {
-    if (!lines.empty() && !Trim(lines.back().text).empty())
+    if (!lines.empty() && !WithoutBlanksAround(lines.back().text).empty())
     {
         InsertLine(lines, lines.size(), {}, lineEnd);
     }
@@ -239,7 +209,7 @@ bool HasLineBreak(std::string_view text)
 // Text the reader would read as something else: cut at a comment or trimmed at the ends.
 bool ReadsDifferently(std::string_view text)
 {
-    return WithoutComment(text).size() != text.size() || Trim(text).size() != text.size();
+    return WithoutComment(text).size() != text.size() || WithoutBlanksAround(text).size() != text.size();
 }
 
 std::optional<std::string> Invalid(const ConfigChange& change)

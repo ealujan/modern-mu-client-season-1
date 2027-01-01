@@ -2,7 +2,9 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Math/X87.h"
 #include "Render/EditRows.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldControls.h"
@@ -23,10 +25,10 @@ namespace Client::Ui
 {
 namespace
 {
-using OldDraw::RatioX;
-using OldDraw::RatioY;
-using OldDraw::ToFloat;
-using OldDraw::Truncate;
+using Math::F32;
+using Math::Truncate;
+using Render::RatioXOrOne;
+using Render::RatioYOrOne;
 
 // 0x468320: the caret's height, that of "Q" (0x6c7af4); on with the remainder mod 24 below 12.
 constexpr std::string_view CaretSample = "Q";
@@ -147,11 +149,11 @@ Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth,
 EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& context)
 {
     const Core::PixelSize screen = context.screen;
-    const double rx = RatioX(screen);
-    const double ry = RatioY(screen);
+    const double rx = RatioXOrOne(screen);
+    const double ry = RatioYOrOne(screen);
     // 0x468444: GetTextExtentPointA of "Q" in the DC, in pixels, the first time.
     if (edit.caretHeight == 0.0f)
-        edit.caretHeight = ToFloat(context.measure.Measure(context.dcFont, CaretSample).height);
+        edit.caretHeight = F32(context.measure.Measure(context.dcFont, CaretSample).height);
     // 0x4684bc..0x4684e4: GetFocus() is the EDIT and +0x80 % 0x18 < 0xc.
     const bool caretOn = focused && edit.draws % BlinkPeriod < BlinkOn;
     // 0x46854d: GetWindowTextA (vtable + 0x50, 0x467ec0) sends WM_GETTEXT to the EDIT, which goes through its subclass

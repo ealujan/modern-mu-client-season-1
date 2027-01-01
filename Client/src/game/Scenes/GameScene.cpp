@@ -26,6 +26,7 @@
 #include "Kernel/WorldState.h"
 #include "MapScripts/Tarkan/TarkanObjectStep.h"
 #include "Maps/MapId.h"
+#include "Maps/MapText.h"
 #include "Models/LogicalAccess.h"
 #include "Models/ModelTextureSlots.h"
 #include "Movement/GameMovementState.h"
@@ -35,12 +36,12 @@
 #include "Quests/QuestState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameDrawStages.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/GameStepStages.h"
 #include "Scenes/SceneContext.h"
+#include "Scenes/ShownWindow.h"
 #include "Sound/MonsterSounds.h"
 #include "Tables/GateTable.h"
 #include "Tables/ItemTable.h"
@@ -92,19 +93,11 @@ constexpr float EntryYaw = -45.0f;
 // 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
 constexpr std::size_t DisconnectedText = 3;
 
-// The Hud canvas where the HUD reads the mouse now: in a draw the drawn screen's, in a step the last drawn one's
-// (GameFrame::screen, the 640 × 480 reference before the first draw), at the interface size now.
-Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
-{
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
-}
-
 // A layer of the bar at its point of the frame: the view shown on the Hud canvas and, in a draw, its document drawn
 // there, over what came before it and under what follows.
 void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarLayer layer, const Hud::BarView& view)
 {
-    const Render::CanvasTransform hud = HudCanvasOf(frame);
+    const Render::CanvasTransform hud = CanvasOf(frame, Render::Canvas::Hud);
     bar.Show(layer, view, hud);
     if (frame.canvas == nullptr)
         return;
@@ -129,12 +122,12 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     GameGui::BarWindows& bar = *frame.bar;
     auto inZone = [&frame, &bar](std::string_view zone, int index)
     {
-        bar.Place(HudCanvasOf(frame));
+        bar.Place(CanvasOf(frame, Render::Canvas::Hud));
         return bar.InZone(zone, index);
     };
     auto box = [&frame, &bar](std::string_view zone, int index) -> std::optional<Kernel::LayoutBox>
     {
-        bar.Place(HudCanvasOf(frame));
+        bar.Place(CanvasOf(frame, Render::Canvas::Hud));
         const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
         if (!found.has_value())
             return std::nullopt;
@@ -475,7 +468,8 @@ Core::Expected<void, std::string> LoadTheObjectModels(GameFrame& frame, Maps::Ma
                                              &LoadedFaunaModels(frame).TextureTable());
         !loaded.HasValue())
     {
-        return Core::Unexpected("0x616ec0: los modelos de los objetos del " + MapText(map) + ": " + loaded.Error());
+        return Core::Unexpected("0x616ec0: los modelos de los objetos del " + Maps::MapText(map) + ": " +
+                                loaded.Error());
     }
     // 0x42aa6b: the 30's spearman (0x612d90(0x4d)) reserves its .wav before publishing the table (0x6151fc, 0x61520f
     // and 0x615232), if it loaded with meshes.

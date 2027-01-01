@@ -2,6 +2,7 @@
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
@@ -62,11 +63,6 @@ constexpr float DirectionScale = std::bit_cast<float>(std::uint32_t{0x3f360b61})
 using Terrain::CellSize;                                                          // [0x6b86b4], 100
 constexpr float HalfCell = std::bit_cast<float>(std::uint32_t{0x42480000});       // [0x6b86b0], 50
 constexpr float WalkReach = std::bit_cast<float>(std::uint32_t{0x3f99999a});      // [0x6b8bb0], 1.2
-
-bool IsPlayer(const Kernel::ActorState& actor)
-{
-    return Tables::IsPlayerType(actor.type);
-}
 
 // 0x57e162..0x57e1b1 and 0x57f9d1..0x57fa1c: the published hero's ranged weapon (the signed WORD CMPs): the right
 // (+0x2b8) from 0xa1a to 0xa20, the left (+0x2d8) from 0xa12 to 0xa18, 0xa23, 0xa26 or 0xa27, or the right from 0xa22
@@ -201,7 +197,7 @@ Core::Expected<void, std::string> ElfBranch::Use()
     if (auto aimed = AimTheHeroSkill(m_hero, m_context); !aimed.HasValue())
         return Core::Unexpected(aimed.Error());
     // 0x57e130..0x57e150.
-    if (InClosedRange(m_skill, 0x1e, 0x24))
+    if (Core::IsWithin(m_skill, 0x1e, 0x24))
         return Summon();
     if (m_skill == ShotSkill)
     {
@@ -226,7 +222,7 @@ Core::Expected<void, std::string> ElfBranch::Summon()
 // 0x57e14d..0x57f005: skill 0x34. Any "no" continues at 0x57f008, without 0x4f4a10.
 Core::Expected<void, std::string> ElfBranch::Shoot()
 {
-    if (!IsPlayer(m_hero) || !HoldsTheElfWeapon(Published()))
+    if (!Tables::IsPlayerType(m_hero.type) || !HoldsTheElfWeapon(Published()))
         return {};
     static const Items::InventoryServices NoServices{};
     const auto arrows = Items::CheckTheArrows(
@@ -270,7 +266,7 @@ Core::Expected<void, std::string> ElfBranch::Shoot()
 // 0x57f098..0x57f15e: the path to a chosen player (+0x88 at 1), with 0x1a to 0x1c or attackable.
 Core::Expected<void, std::string> ElfBranch::WalkToThePlayer(std::int32_t chosen)
 {
-    bool walks = InClosedRange(m_skill, 0x1a, 0x1c);
+    bool walks = Core::IsWithin(m_skill, 0x1a, 0x1c);
     if (!walks)
     {
         const auto attackable = Attackable();
@@ -297,7 +293,7 @@ Core::Expected<bool, std::string> ElfBranch::UseOnTheSeenTarget()
     if (!target.HasValue())
         return Core::Unexpected(target.Error());
     // 0x57f203..0x57f251: 0x1a to 0x1c on a player, 0x55faa0 and nothing more.
-    if (target.Value()->kind == PlayerKind && InClosedRange(m_skill, 0x1a, 0x1c))
+    if (target.Value()->kind == PlayerKind && Core::IsWithin(m_skill, 0x1a, 0x1c))
     {
         if (auto used = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !used.HasValue())
             return Core::Unexpected(used.Error());
@@ -307,7 +303,7 @@ Core::Expected<bool, std::string> ElfBranch::UseOnTheSeenTarget()
     const auto attackable = Attackable();
     if (!attackable.HasValue())
         return Core::Unexpected(attackable.Error());
-    if (attackable.Value() && (m_skill == 0x33 || m_skill == 0x2e) && IsPlayer(m_hero) &&
+    if (attackable.Value() && (m_skill == 0x33 || m_skill == 0x2e) && Tables::IsPlayerType(m_hero.type) &&
         HoldsTheElfWeapon(Published()))
     {
         if (auto reached = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !reached.HasValue())
@@ -332,7 +328,7 @@ Core::Expected<void, std::string> ElfBranch::UseByReach()
                 return walked;
         }
         // 0x57f165..0x57f184.
-        if (!InClosedRange(m_skill, 0x43, 0x47) && m_skill != Skill4c)
+        if (!Core::IsWithin(m_skill, 0x43, 0x47) && m_skill != Skill4c)
             return {};
     }
     // 0x57f18a..0x57f1ef: the line of sight from the hero's cell (Y and X). MuRet takes the line that leaves
@@ -491,7 +487,7 @@ Core::Expected<void, std::string> ElfBranch::CastTheSkill4c()
     }
     // 0x5817b6..0x5817d6.
     m_hero.movement = 0;
-    if (IsPlayer(m_hero))
+    if (Tables::IsPlayerType(m_hero.type))
     {
         if (auto acted = SetTheActorAction(m_hero, ActionByTheHands(m_hero), CombatContextOf(m_context));
             !acted.HasValue())

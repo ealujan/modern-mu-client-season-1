@@ -199,8 +199,6 @@ Camera::GameCamera& CameraState(GameFrame& frame);
 [[nodiscard]] std::uint32_t SystemTimeOf(const GameFrame& frame);
 // The world clock (0x5767b88) with the scene clock, in ms; without a clock, 0.
 [[nodiscard]] float WorldClockOf(const GameFrame& frame);
-// "mapa N", for the errors that name the map.
-[[nodiscard]] std::string MapText(Maps::MapId map);
 // Sending through the session's GameServer (Session::ServerSession::WorldSender); without a session, empty.
 [[nodiscard]] std::function<void(Protocol::Outgoing)> WorldSendOf(Session::ServerSession* session);
 // 0x5f93c0, the terrain height of the step's terrain with the camera's fixed height; empty without heights or

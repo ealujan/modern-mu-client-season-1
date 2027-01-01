@@ -5,6 +5,7 @@
 #include "Math/X87.h"
 #include "Network/WireText.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
@@ -15,13 +16,13 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/UiTexts.h"
 
@@ -37,10 +38,10 @@ namespace Client::Ui
 {
 namespace
 {
-using Ui::OldDraw::RatioX;
-using Ui::OldDraw::RatioY;
-using Ui::OldDraw::ToFloat;
-using Ui::OldDraw::Truncate;
+using Math::F32;
+using Math::Truncate;
+using Render::RatioXOrOne;
+using Render::RatioYOrOne;
 
 // 0x460550: row `row` at y − 13 · row − 0x10 (its y, the list's bottom edge), the name at x + 8 and the text after the
 // name's width.
@@ -127,8 +128,6 @@ constexpr std::int32_t ManyMembers = 2;
 constexpr double MarkInset = 7.0;
 constexpr double MarkDrop = 5.0;
 
-using Math::F32;
-
 // 0x46057d..0x460631 with 0x5763510 + 8 at 0 (this main.exe's, like the chat record of 0x45cbb0): the name's colors by
 // the kind (+0x110); 0x460550 has no case for 6 or more and the previous ones stay.
 void ChatNameColors(std::int32_t kind, Render::Text::TextColors& colors)
@@ -184,8 +183,8 @@ ChatLineView FillTheChatLine(const Ui::OldWindowDrawContext& context, const Ui::
         ChatNameColors(line.kind, context.textColors);
         const std::string name = Network::WireText(line.name).Shown(context.server) + std::string(NameEnd);
         shown.name = TextOfTheDc(context, list.base.x + ChatNameX, y, name);
-        nameWidth =
-            Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) / RatioX(context.screen));
+        nameWidth = Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) /
+                             RatioXOrOne(context.screen));
     }
     ChatTextColors(line.kind, context.textColors);
     if (view.chatPlacement == 1 && (Render::BitsOf(context.textColors.background) & BackgroundColorMask) == 0)
@@ -212,8 +211,8 @@ void FillTheChatLines(const Ui::OldWindowDrawContext& context, Ui::OldChatPart& 
 // The line `fromRight` from the inner area's right edge: FILD of x + w − fromRight and of y, and h − 16 in float.
 ListSeparatorView SeparatorOfTheMembers(const Ui::OldWindow& chat, std::int32_t fromRight)
 {
-    return ListSeparatorView{.left = ToFloat(Ui::Steps::ClientX(chat, 0) + Ui::Steps::ClientWidth(chat) - fromRight),
-                             .top = ToFloat(Ui::Steps::ClientY(chat, 0)),
+    return ListSeparatorView{.left = F32(Ui::Steps::ClientX(chat, 0) + Ui::Steps::ClientWidth(chat) - fromRight),
+                             .top = F32(Ui::Steps::ClientY(chat, 0)),
                              .height = F32(static_cast<double>(Ui::Steps::ClientHeight(chat)) - SeparatorCut)};
 }
 
@@ -221,12 +220,7 @@ ListSeparatorView SeparatorOfTheMembers(const Ui::OldWindow& chat, std::int32_t 
 float FromTheBottom(const Ui::OldWindow& window, double rise)
 {
     return F32(static_cast<double>(Ui::Steps::ClientHeight(window)) +
-               static_cast<double>(ToFloat(Ui::Steps::ClientY(window, 0))) - rise);
-}
-
-std::string TextAt(const Ui::OldWindowDrawView& view, std::size_t index)
-{
-    return view.texts != nullptr ? view.texts->At(index) : std::string();
+               static_cast<double>(F32(Ui::Steps::ClientY(window, 0))) - rise);
 }
 
 // Whether window `id` of the list is minimized (0x490a00 and 0x45a9c0 with 5). One that does not exist, which the
@@ -247,7 +241,7 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
     const ChatTitle title = chat != nullptr ? chat->chat.title : ChatTitle{};
     const std::string name = Kernel::ShownName(title.names.substr(0, title.names.find(TitleDelimiter)), context.server);
     if (name.empty())
-        return title.closed ? std::string() : TextAt(view, ChatClosedText);
+        return title.closed ? std::string() : OldDraw::TextOf(view, ChatClosedText);
     auto wrapped =
         Ui::WrapByWidth(name, context.measure, context.dcFont, context.screen, window.base.width - ChatTextCut, 1, 0);
     if (!wrapped.HasValue())
@@ -277,9 +271,9 @@ FillTheChatRowOfTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& wind
     {
         shown.kind = chosen ? "elegida" : "en-espera";
         shown.paletteIndex = chosen ? ChosenChatIndex : WaitingChatIndex;
-        shown.bandLeft = ToFloat(base.x + ChatBandX);
+        shown.bandLeft = F32(base.x + ChatBandX);
         shown.bandTop = F32(bottom - step * rows + ChatBandDrop);
-        shown.bandWidth = ToFloat(base.width - ChatBandCut);
+        shown.bandWidth = F32(base.width - ChatBandCut);
         shown.bandHeight = F32(static_cast<double>(list.rowHeight) + ChatBandExtra);
         color = Render::PackedColor{alpha << AlphaShift};
     }
@@ -388,8 +382,8 @@ Core::Expected<ChatWindowView, std::string> FillTheChatWindow(Ui::OldWindowManag
         }
         shown.membersSeparator = SeparatorOfTheMembers(chat, MembersSeparatorX);
     }
-    shown.bottom = LineAndBarView{.left = ToFloat(Ui::Steps::ClientX(chat, 0)),
-                                  .width = ToFloat(Ui::Steps::ClientWidth(chat)),
+    shown.bottom = LineAndBarView{.left = F32(Ui::Steps::ClientX(chat, 0)),
+                                  .width = F32(Ui::Steps::ClientWidth(chat)),
                                   .lineTop = FromTheBottom(chat, BottomLineRise),
                                   .barTop = FromTheBottom(chat, BottomBarRise)};
     shown.inviteButton = FillTheButton(part.inviteButton, context, view);
@@ -416,15 +410,15 @@ PortraitBoxView BoxOfThePortrait(bool shown, const Ui::OldPortraitPart& portrait
 void FillTheReadWindowsLines(const Ui::OldWindow& read, LetterReadView& shown)
 {
     const std::int32_t width = Ui::Steps::ClientWidth(read);
-    shown.left = ToFloat(Ui::Steps::ClientX(read, 0));
-    shown.width = ToFloat(width);
+    shown.left = F32(Ui::Steps::ClientX(read, 0));
+    shown.width = F32(width);
     shown.portraitSide = read.letter.portraitMode >= ReadPortraitShown;
-    shown.buttonsWidth = shown.portraitSide ? F32(static_cast<double>(width) - PortraitWidth) : ToFloat(width);
-    shown.portraitLineLeft = ToFloat(Ui::Steps::ClientX(read, 0) + width - PortraitX);
+    shown.buttonsWidth = shown.portraitSide ? F32(static_cast<double>(width) - PortraitWidth) : F32(width);
+    shown.portraitLineLeft = F32(Ui::Steps::ClientX(read, 0) + width - PortraitX);
     shown.buttonsLineTop = FromTheBottom(read, ButtonsLineRise);
     shown.buttonsBarTop = FromTheBottom(read, ButtonsBarRise);
-    shown.headerLineTop = ToFloat(Ui::Steps::ClientY(read, HeaderLineY));
-    shown.headerTop = ToFloat(Ui::Steps::ClientY(read, 0));
+    shown.headerLineTop = F32(Ui::Steps::ClientY(read, HeaderLineY));
+    shown.headerTop = F32(Ui::Steps::ClientY(read, 0));
 }
 } // namespace
 
@@ -441,7 +435,7 @@ Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManag
     // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
     const LetterEntry& entry = letter.entry;
     shown.header = TextOfTheDc(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
-                               Crt::Sprintf(TextAt(view, ReadHeaderText),
+                               Crt::Sprintf(OldDraw::TextOf(view, ReadHeaderText),
                                             std::string_view(Network::WireText(entry.name).Shown(context.server)),
                                             entry.date, entry.time));
     for (const Ui::OldButton& button : letter.buttons)
@@ -458,22 +452,22 @@ Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowMan
         return Core::Unexpected(std::move(settled).Error());
     Ui::OldLetterPart& letter = write.letter;
     LetterWriteView shown;
-    shown.left = ToFloat(Ui::Steps::ClientX(write, 0));
-    shown.width = ToFloat(Ui::Steps::ClientWidth(write));
-    shown.headerTop = ToFloat(Ui::Steps::ClientY(write, 0));
-    shown.headerLine1Top = ToFloat(Ui::Steps::ClientY(write, WriteToLineY));
-    shown.headerLine2Top = ToFloat(Ui::Steps::ClientY(write, WriteSubjectLineY));
+    shown.left = F32(Ui::Steps::ClientX(write, 0));
+    shown.width = F32(Ui::Steps::ClientWidth(write));
+    shown.headerTop = F32(Ui::Steps::ClientY(write, 0));
+    shown.headerLine1Top = F32(Ui::Steps::ClientY(write, WriteToLineY));
+    shown.headerLine2Top = F32(Ui::Steps::ClientY(write, WriteSubjectLineY));
     shown.bottomTop = FromTheBottom(write, WriteBottomRise);
     // Only the text color (0x6c8e5c): the background stays whatever it is.
     context.textColors.text = WriteTextColor;
     // GetTextExtentPointA of the 1000 with the DC (0x498702..0x49871b): the box for both.
-    const std::string to = TextAt(view, ToText);
+    const std::string to = OldDraw::TextOf(view, ToText);
     const std::int32_t box = context.measure.Measure(context.dcFont, to).width;
     shown.toLabel = FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
                                             Ui::Steps::ClientY(write, ToLabelY), to, box);
     shown.subjectLabel =
         FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
-                                Ui::Steps::ClientY(write, SubjectLabelY), TextAt(view, SubjectText), box);
+                                Ui::Steps::ClientY(write, SubjectLabelY), OldDraw::TextOf(view, SubjectText), box);
     // 0x498772..0x4987a1: the vtable + 0x14 (0x468320) of the name, the subject and the body, with the normal blend.
     const auto fillTheEdit = [&](Ui::OldEdit& edit)
     { return FillTheEditField(edit, view.focusedEdit != 0 && view.focusedEdit == edit.base.id, context, view); };
@@ -554,12 +548,12 @@ void FillTheChatsFrame(const Ui::OldWindow& window, std::int32_t count, WindowLi
     const std::int32_t height =
         Truncate((static_cast<double>(list.rowHeight) + ChatRowMargin) * static_cast<double>(count));
     shown.chatsShown = true;
-    shown.height = ToFloat(height);
-    shown.left = ToFloat(base.x);
-    shown.top = ToFloat(list.bottom - height);
-    shown.width = ToFloat(base.width);
-    shown.rightEdgeLeft = ToFloat(base.width + base.x - 1);
-    shown.bottomEdgeTop = ToFloat(list.bottom);
+    shown.height = F32(height);
+    shown.left = F32(base.x);
+    shown.top = F32(list.bottom - height);
+    shown.width = F32(base.width);
+    shown.rightEdgeLeft = F32(base.width + base.x - 1);
+    shown.bottomEdgeTop = F32(list.bottom);
 }
 } // namespace
 
@@ -572,7 +566,7 @@ Core::Expected<WindowListView, std::string> FillTheWindowList(Ui::OldWindowManag
     if (list.rowHeight == 0.0f)
     {
         const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, EmptyTextMeasure);
-        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.screen));
+        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioYOrOne(context.screen));
     }
     const double blink = static_cast<double>(list.blink) + static_cast<double>(list.blinkStep);
     list.blink = static_cast<float>(blink);

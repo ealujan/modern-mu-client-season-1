@@ -17,7 +17,6 @@
 #include "Ui/GameText.h"
 #include "Ui/HelpView.h"
 #include "Ui/Widget.h"
-#include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Render/BlendMode.h"
@@ -76,12 +75,6 @@ bool Inside(const Ui::GameHudContext& context, const Ui::Rect& box, bool inclusi
     const std::int32_t bottom = box.y + box.height;
     return box.x <= x && (inclusive ? x <= right : x < right) && box.y <= y && (inclusive ? y <= bottom : y < bottom);
 }
-// The layer's zone as its document last laid it out, or the original's box.
-Ui::Rect Zone(const CastleSiegeState& castle, SiegeLayer layer, std::string_view zone, Ui::Rect original,
-              int index = -1)
-{
-    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(layer)), zone, index, original);
-}
 Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, const Ui::Rect& close, Ui::HelpView& help)
 {
     if (!Inside(context, close, false))
@@ -111,7 +104,7 @@ Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const
     for (std::int32_t index = 0; index <= count; ++index)
     {
         SiegeChoiceView choice;
-        const Ui::Rect box = Zone(castle, SiegeLayer::Weapon, "arma", SiegeChoiceBox(view.mode, index), index);
+        const Ui::Rect box = SiegeZone(castle, SiegeLayer::Weapon, "arma", SiegeChoiceBox(view.mode, index), index);
         choice.kind = ChoiceKind(context, index == castle.siegeBattleUi.weaponChoice - 1, box);
         if (auto label = Centered(context, static_cast<std::size_t>((catapult ? 1402 : 1406) + index), choice.label);
             !label.HasValue())
@@ -150,7 +143,7 @@ Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const 
         context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     if (auto action = Centered(context, 1499, view.action); !action.HasValue())
         return action;
-    return CloseHelp(context, Zone(castle, SiegeLayer::Weapon, "cerrar", SiegeCloseBox), view.closeHelp);
+    return CloseHelp(context, SiegeZone(castle, SiegeLayer::Weapon, "cerrar", SiegeCloseBox), view.closeHelp);
 }
 // The gate's three lines, the last over red.
 Core::Expected<void, std::string> FillGateNotes(Ui::GameHudContext& context, SiegeGateView& view)
@@ -177,12 +170,12 @@ Core::Expected<void, std::string> FillGate(Ui::GameHudContext& context, const Ca
     if (auto notes = FillGateNotes(context, view); !notes.HasValue())
         return notes;
     view.opened = castle.siegeBattleUi.gateState == OpenGateFlag;
-    view.lit = Inside(context, Zone(castle, SiegeLayer::Gate, "accion-clic", SiegeGateActionBox), false);
+    view.lit = Inside(context, SiegeZone(castle, SiegeLayer::Gate, "accion-clic", SiegeGateActionBox), false);
     context.hud.textColors.text = view.lit ? Render::PackedColor{0xffffffffu} : LightGray;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
     if (auto action = Centered(context, view.opened ? 1002 : 1479, view.action); !action.HasValue())
         return action;
-    return CloseHelp(context, Zone(castle, SiegeLayer::Gate, "cerrar", SiegeCloseBox), view.closeHelp);
+    return CloseHelp(context, SiegeZone(castle, SiegeLayer::Gate, "cerrar", SiegeCloseBox), view.closeHelp);
 }
 bool HasRole(const Kernel::ActorState& hero)
 {
@@ -347,10 +340,10 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
         LeaveTheBarsPaint(context.paint, view);
     if (shown)
     {
-        const Ui::Rect icon = Zone(castle, SiegeLayer::Skill, "icono", SiegeIconBox);
+        const Ui::Rect icon = SiegeZone(castle, SiegeLayer::Skill, "icono", SiegeIconBox);
         if (auto tooltip = ShowTheSkillTooltip(context, icon, drawTooltip); !tooltip.HasValue())
             return tooltip;
-        const Ui::Rect area = Zone(castle, SiegeLayer::Skill, "ayuda", SiegeHelpBox);
+        const Ui::Rect area = SiegeZone(castle, SiegeLayer::Skill, "ayuda", SiegeHelpBox);
         if (auto help = FillTheSkillHelp(context, area, view.help); !help.HasValue())
             return help;
     }

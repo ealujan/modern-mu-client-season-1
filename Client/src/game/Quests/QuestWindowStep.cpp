@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Tables/DialogTable.h"
 #include "Models/LogicalAccess.h"
+#include "Ui/ContextMouse.h"
 #include "Ui/GameUiContext.h"
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
@@ -13,9 +14,8 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
-#include "Ui/GameWindowDrawing.h"
-#include "Ui/Widget.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Crt/CrtRandom.h"
@@ -34,24 +34,8 @@ namespace
 // 0x41b1d5..0x41b22e: the three tabs; their tops, as the finish button's, are absolute in the original, where y is
 // always 0; here from the corner, as Kernel/WindowLayouts.h says (Q-C872).
 constexpr std::int32_t TabCount = 3;
-// 0x6c8dcc with a button's click.
-constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x41ed10(0x1c, 0, 0), the buttons' sound (CL10).
 constexpr Audio::SoundId ButtonSound = Sound::CreateWindowSound;
-
-// The click spent by a window button: 0x7d366d4 at 0, 0x77f3b10 at 0 and 0x6c8dcc at 6.
-void SpendTheClick(Kernel::MouseState& mouse)
-{
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
-}
-
-bool MouseIn(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
-             std::int32_t bottom)
-{
-    return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
-}
 
 // The C3 A2 of 0x419bd0 (0x419d13.. and 0x41a35b..) and of 0x41a9e0 (0x41aaa1..): C1 05 A2 with +0x2137e and 1, the
 // XOR32 and the delivery in C3, with the padding rand() (0x419fc1, 0x41a60d, 0x41ad4f) and the serial (0x5767913)
@@ -68,13 +52,6 @@ Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& con
     }
     context.requests->SendSetQuest(quest.current, QuestInProgress);
     return {};
-}
-
-// The mouse in a layout's box from (x, y): the corner, or (0, 0) for a box at a screen place.
-bool MouseInBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
-{
-    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
-                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 // 0x419900: the window at 0 and the C1 03 31 in the clear, without sound or rand().
@@ -128,12 +105,12 @@ Core::Expected<bool, std::string> RunTheAnswerAction(const Ui::GameUiContext& co
     }
     case static_cast<std::int32_t>(Tables::DialogAction::Close):
         // 0x41a320..0x41a335: the click spent again and 0x419900.
-        SpendTheClick(mouse);
+        Kernel::UseTheButtonsClick(mouse);
         if (auto closed = CloseTheQuestWindow(context, "0x41a335"); !closed.HasValue())
             return Core::Unexpected(closed.Error());
         return false;
     case static_cast<std::int32_t>(Tables::DialogAction::Accept):
-        SpendTheClick(mouse);
+        Kernel::UseTheButtonsClick(mouse);
         if (auto sent = SendTheQuestState(context, quest, "0x41a35b"); !sent.HasValue())
             return Core::Unexpected(sent.Error());
         return false;
@@ -155,8 +132,8 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
         return {};
     const std::int32_t row = *answer;
     // 0x419c84..0x419cb7.
-    SpendTheClick(mouse);
-    mouse.leftHeld = false;
+    Kernel::SpendTheClick(mouse);
+    Kernel::HoldTheWalk(mouse);
     // 0x419cbd..0x419cc7: the answer's action, [0x6d5e28] · 0x100 + row dwords from 0x7688c18.
     const auto record = DialogRecordOf(tables.dialogs, box.dialogIndex, row, "0x419cc7");
     if (!record.HasValue())
@@ -183,7 +160,7 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
 {
     Kernel::MouseState& mouse = context.world.Mouse();
     const Kernel::LayoutBox& window = QuestWindowBox(quest);
-    if (MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
+    if (Ui::MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     if (auto answered = StepTheQuestAnswers(context, quest, tables); !answered.HasValue())
         return answered;
@@ -191,18 +168,17 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
     const auto complete = CanCompleteTheQuest(context.world, quest);
     if (!complete.HasValue())
         return Core::Unexpected(complete.Error());
-    if (complete.Value() && MouseInBox(context, quest.x, quest.y, quest.layout.finish) && mouse.pendingClick)
+    if (complete.Value() && Ui::MouseIn(context, quest.x, quest.y, quest.layout.finish) && mouse.pendingClick)
     {
         // 0x41aaa1..0x41b0cc: the A2, the click and the button down at 0 (0x77f3b10 and 0x6c8dcc stay) and the sound.
         if (auto sent = SendTheQuestState(context, quest, "0x41aaa1"); !sent.HasValue())
             return sent;
-        mouse.pendingClick = false;
-        mouse.leftHeld = false;
+        Kernel::SpendTheClick(mouse);
         context.world.RequestSound(ButtonSound);
     }
-    if (MouseInBox(context, quest.x, quest.y, quest.layout.close) && mouse.pendingClick)
+    if (Ui::MouseIn(context, quest.x, quest.y, quest.layout.close) && mouse.pendingClick)
     {
-        SpendTheClick(mouse);
+        Kernel::UseTheButtonsClick(mouse);
         if (auto closed = CloseTheQuestWindow(context, "0x41b13d"); !closed.HasValue())
             return closed;
     }
@@ -217,27 +193,27 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
 {
     Kernel::MouseState& mouse = context.world.Mouse();
     const Kernel::LayoutBox& window = QuestWindowBox(quest);
-    if (MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
+    if (Ui::MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     for (std::int32_t tab = 0; tab < TabCount; ++tab)
     {
         const bool chosen = tab == static_cast<std::int32_t>(quest.tab);
         const auto index = static_cast<std::size_t>(tab);
         const Kernel::LayoutBox& box = chosen ? quest.layout.chosenTabs[index] : quest.layout.tabs[index];
-        if (!MouseInBox(context, quest.x, quest.y, box) || !mouse.pendingClick)
+        if (!Ui::MouseIn(context, quest.x, quest.y, box) || !mouse.pendingClick)
             continue;
         // 0x41b23e..0x41b24d: tabs 1 and 2 do not spend the click. 0x41b253..0x41b281: tab 0 spends it and stays
         // chosen; the C1 9F of 0x41b287 asks for a tab other than the chosen one and 0, which does not exist (Q-C845).
         if (tab == 0)
         {
-            SpendTheClick(mouse);
+            Kernel::UseTheButtonsClick(mouse);
             quest.tab = 0;
         }
         break;
     }
-    if (!MouseInBox(context, quest.x, quest.y, quest.layout.close) || !mouse.pendingClick)
+    if (!Ui::MouseIn(context, quest.x, quest.y, quest.layout.close) || !mouse.pendingClick)
         return {};
-    SpendTheClick(mouse);
+    Kernel::UseTheButtonsClick(mouse);
     // 0x41b58b: 0x65cae0(8, 0), which sets the window to 0, sends the C1 03 31 and sounds.
     auto closed = panels.Close(Ui::QuestPanel);
     if (!closed.HasValue())
@@ -256,9 +232,9 @@ Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& co
     quest.y = corner.top;
     if (beside)
     {
-        if (MouseInBox(context, 0, 0, quest.layout.button) && context.world.Mouse().pendingClick)
+        if (Ui::MouseIn(context, 0, 0, quest.layout.button) && context.world.Mouse().pendingClick)
         {
-            SpendTheClick(context.world.Mouse());
+            Kernel::UseTheButtonsClick(context.world.Mouse());
             // 0x41b621..0x41b63b: Close(8) or Open(8), both with 0 as the second argument.
             auto toggled = panels.IsOpen(Ui::QuestPanel) ? panels.Close(Ui::QuestPanel) : panels.Open(Ui::QuestPanel);
             if (!toggled.HasValue())

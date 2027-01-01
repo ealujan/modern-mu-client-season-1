@@ -1,13 +1,10 @@
 #pragma once
 
-#include "Gui/GuiModel.h"
-#include "Gui/ViewFields.h"
 #include "Ui/OldControlViews.h"
 
 #include <format>
 #include <string>
 #include <string_view>
-#include <vector>
 
 // What the old windows' documents read (social Task 8): the fields of a text, a button and an EDIT as the documents
 // bind them, with their visitors (see ViewFields.h), and the views' conversions to them.
@@ -92,12 +89,6 @@ struct EachButtonField
         visit("font", shown.font, view.font);
     }
 };
-
-template <typename Item, typename Each>
-FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
-{
-    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
-}
 
 template <typename Visit>
 void EachEditField(std::string_view name, OldEditFields& shown, const OldEditFields& view, Visit& visit)

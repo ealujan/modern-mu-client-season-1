@@ -3,7 +3,6 @@
 
 #include "FrontEnd/LoginViews.h"
 #include "Gui/ViewFields.h"
-#include "Render/Text/FontSet.h"
 #include "Ui/Button.h"
 #include "Ui/EditView.h"
 #include "Ui/MenuBar.h"
@@ -88,24 +87,6 @@ std::string_view KindOf(Ui::NoticeKind kind)
     return "aceptar";
 }
 
-std::string_view KindOf(Render::Text::FontKind font)
-{
-    switch (font)
-    {
-    case Render::Text::FontKind::Normal:
-        return "normal";
-    case Render::Text::FontKind::Bold:
-        return "bold";
-    case Render::Text::FontKind::BigBold:
-        return "bigbold";
-    case Render::Text::FontKind::OtherFace12:
-        return "other12";
-    case Render::Text::FontKind::Credits:
-        return "credits";
-    }
-    return "normal";
-}
-
 std::string_view KindOf(FrontEnd::LoginFocus focus)
 {
     return focus == FrontEnd::LoginFocus::Account ? "cuenta" : "clave";
@@ -146,7 +127,7 @@ EditFields FieldsOf(const Ui::EditView& edit)
                       .blackUnder = edit.blackUnder,
                       .rowHeight = edit.rowHeight,
                       .visibleLines = edit.visibleLines,
-                      .measureFont = std::string(KindOf(edit.dcFont)),
+                      .measureFont = std::string(FontNameOf(edit.dcFont)),
                       .lineCount = edit.lineCount};
 }
 

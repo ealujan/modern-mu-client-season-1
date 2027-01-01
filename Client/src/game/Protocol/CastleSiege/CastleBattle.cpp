@@ -9,6 +9,7 @@
 #include "Network/ProtocolError.h"
 #include "Network/ReadList.h"
 #include "Protocol/Opcodes.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -38,13 +39,6 @@ using Value = Byte<4>;
 using MembersCount = Byte<4>;
 constexpr std::size_t MembersAt = 5;
 constexpr std::size_t MemberSize = 3;
-
-// The handlers read at fixed offsets whatever the type: in a C2 the subcode and pkt[4] are the same byte.
-Network::PacketLayout LayoutOf(const Network::Packet& packet, Network::Opcode opcode,
-                               std::optional<Network::Subcode> subcode, std::size_t minimumSize, std::uint32_t address)
-{
-    return {{packet.Type(), opcode, subcode}, minimumSize, address};
-}
 
 template <typename ReadFields>
 Result ReadAs(const Network::Packet& packet, const Network::PacketLayout& layout, ReadFields read)

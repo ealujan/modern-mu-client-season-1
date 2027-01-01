@@ -1,6 +1,7 @@
 #include "Ui/OldControls.h"
 
 #include "Math/FloatConstants.h"
+#include "Math/X87.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/OldWindowBase.h"
 #include "Sound/SoundIds.h"
@@ -45,12 +46,6 @@ constexpr std::int32_t RowsTop = 10;
 // 0x47b9c0 and 0x47b0f0: the thumb does not go below 2 (0x6b8818) and the drag's arithmetic adds 0.5 (0x6b882c).
 constexpr float MinThumb = 2.0f;
 constexpr double DragHalf = 0.5;
-
-// _ftol (0x69fd3c): toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
 
 bool InRect(const OldListView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
             std::int32_t mode)
@@ -155,8 +150,8 @@ void PressTheBar(OldList& list, std::size_t size, const OldListGlobals& globals,
     if (ListCount(list, size) < list.rows)
         return;
     const std::int32_t barX = base.x + inset - 0x13 + base.width;
-    const std::int32_t thumbWidth = Truncate(list.thumbWidth);
-    if (InRect(view, barX, Truncate(list.thumbY), thumbWidth, Truncate(list.thumbHeight), TopLeftRect))
+    const std::int32_t thumbWidth = Math::Truncate(list.thumbWidth);
+    if (InRect(view, barX, Math::Truncate(list.thumbY), thumbWidth, Math::Truncate(list.thumbHeight), TopLeftRect))
     {
         if (base.state != ShownWindow || globals.capture != 0)
             return;
@@ -165,16 +160,16 @@ void PressTheBar(OldList& list, std::size_t size, const OldListGlobals& globals,
         list.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - static_cast<double>(list.thumbY));
         return;
     }
-    if (InRect(view, barX, Truncate(list.barTop), thumbWidth,
-               Truncate(static_cast<double>(list.thumbY) - static_cast<double>(list.barTop)), TopLeftRect))
+    if (InRect(view, barX, Math::Truncate(list.barTop), thumbWidth,
+               Math::Truncate(static_cast<double>(list.thumbY) - static_cast<double>(list.barTop)), TopLeftRect))
     {
         RepeatTheTrack(list, size, globals, -list.rows);
         return;
     }
-    if (InRect(view, barX, Truncate(static_cast<double>(list.thumbHeight) + static_cast<double>(list.thumbY)),
+    if (InRect(view, barX, Math::Truncate(static_cast<double>(list.thumbHeight) + static_cast<double>(list.thumbY)),
                thumbWidth,
-               Truncate(static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
-                        static_cast<double>(list.thumbHeight)),
+               Math::Truncate(static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
+                              static_cast<double>(list.thumbHeight)),
                TopLeftRect))
         RepeatTheTrack(list, size, globals, list.rows);
 }
@@ -303,7 +298,7 @@ void HandleTheListMessage(OldList& list, std::size_t size)
         // FILD of the height, FMUL and FSUB of the two floats on the x87, and _ftol.
         const double rows =
             static_cast<double>(list.base.height) * static_cast<double>(RowsPerPixel) - static_cast<double>(Half);
-        SetTheListRows(list, size, Truncate(rows));
+        SetTheListRows(list, size, Math::Truncate(rows));
         if (list.keepBottom == 1 &&
             static_cast<std::uint32_t>(list.fixedCountValue) >= static_cast<std::uint32_t>(list.rows))
             list.scroll += before - list.rows;
@@ -406,7 +401,7 @@ void DragTheThumb(OldList& list, std::size_t size, const OldListGlobals& globals
         const double below = static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
                              static_cast<double>(list.thumbHeight) + DragHalf;
         const double track = static_cast<double>(list.barBottom) - static_cast<double>(list.barTop) - small;
-        list.scroll = Truncate(static_cast<double>(count) * (below / track));
+        list.scroll = Math::Truncate(static_cast<double>(count) * (below / track));
     }
     else
         list.scroll = 0;

@@ -111,12 +111,6 @@ float AttackRange(const Kernel::ActorState& hero, const HeroArrivalContext& cont
     return range;
 }
 
-std::uint8_t ReadTheCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
-}
-
 Core::Expected<std::uint8_t, std::string> DirectionOf(float yaw, std::string_view where)
 {
     const auto direction = Protocol::Movement::DirectionFromAngle(yaw);
@@ -140,8 +134,8 @@ Core::Expected<void, std::string> HitTheTarget(Kernel::ActorState& hero, std::in
         Math::CreateAngle(hero.position.x, hero.position.y, hero.attackPosition.x, hero.attackPosition.y));
     // 0x56544c..0x56548b: the published hero's cell, X with 0x40b570/0x40b800 and Y with 0x4e7e40.
     Kernel::ActorState& published = world.Hero();
-    const std::uint8_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
-    const std::uint8_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
+    const std::uint8_t x = Models::ReadProtected(published.cellX, published.cellXAccesses, random);
+    const std::uint8_t y = Models::ReadProtected(published.cellY, published.cellYAccesses, random);
     // 0x56548b..0x565954: C1 06 D3 X Y (heading << 4), the one-step turn, through the socket.
     if (const auto turn = DirectionOf(published.angles.z, "0x565700"); !turn.HasValue())
         return Core::Unexpected(turn.Error());
@@ -152,8 +146,8 @@ Core::Expected<void, std::string> HitTheTarget(Kernel::ActorState& hero, std::in
     }
     hero.movement = 0;
     // 0x565954..0x56599f: opens and closes the cell's X and Y.
-    static_cast<void>(ReadTheCell(hero.cellXAccesses, hero.cellX, random));
-    static_cast<void>(ReadTheCell(hero.cellYAccesses, hero.cellY, random));
+    static_cast<void>(Models::ReadProtected(hero.cellX, hero.cellXAccesses, random));
+    static_cast<void>(Models::ReadProtected(hero.cellY, hero.cellYAccesses, random));
     hero.attackTarget = static_cast<std::uint16_t>(target);
     const auto direction = DirectionOf(published.angles.z, "0x5659cd");
     if (!direction.HasValue())
@@ -176,8 +170,8 @@ Core::Expected<void, std::string> WalkIntoRange(Kernel::ActorState& hero, std::i
                                                 float range, const HeroArrivalContext& context)
 {
     auto& random = context.combat.random;
-    const std::uint8_t y = ReadTheCell(hero.cellYAccesses, hero.cellY, random);
-    const std::uint8_t x = ReadTheCell(hero.cellXAccesses, hero.cellX, random);
+    const std::uint8_t y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
+    const std::uint8_t x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
     // The target's cell off the grid, which the A* takes as a linear index (the next row, or outside the 65536 WORDs):
     // MuRet discards the approach, with the two rand() of the reads (07, Q-C1179).
     if (targetX < 0 || targetX > LastCell || targetY < 0 || targetY > LastCell)
@@ -296,8 +290,8 @@ Core::Expected<void, std::string> UseTheSkillOnSight(Kernel::ActorState& hero, A
                                                      const HeroArrivalContext& context)
 {
     auto& random = context.combat.random;
-    const std::uint8_t y = ReadTheCell(hero.cellYAccesses, hero.cellY, random);
-    const std::uint8_t x = ReadTheCell(hero.cellXAccesses, hero.cellX, random);
+    const std::uint8_t y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
+    const std::uint8_t x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.combat.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill pendiente"));
@@ -515,11 +509,11 @@ bool OnAMount(const Kernel::ActorState& hero)
 std::int32_t CellsToTheObject(Kernel::ActorState& published, std::int32_t targetX, std::int32_t targetY,
                               Crt::CrtRandom& random)
 {
-    const std::int32_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
-    const std::int32_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
+    const std::int32_t x = Models::ReadProtected(published.cellX, published.cellXAccesses, random);
+    const std::int32_t y = Models::ReadProtected(published.cellY, published.cellYAccesses, random);
     return std::abs(x - targetX) > std::abs(y - targetY)
-               ? std::abs(ReadTheCell(published.cellXAccesses, published.cellX, random) - targetX)
-               : std::abs(ReadTheCell(published.cellYAccesses, published.cellY, random) - targetY);
+               ? std::abs(Models::ReadProtected(published.cellX, published.cellXAccesses, random) - targetX)
+               : std::abs(Models::ReadProtected(published.cellY, published.cellYAccesses, random) - targetY);
 }
 
 // 0x56994f..0x56a2a3: C1 06 D3 with the object's cell and the published hero's heading, through the socket.

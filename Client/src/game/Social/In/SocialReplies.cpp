@@ -131,11 +131,6 @@ constexpr std::uint32_t LevelMask = 0x78;
 constexpr std::uint32_t HighestPlainLevel = 0x20;
 using Kernel::ExcellentBits;
 
-std::int16_t SignedType(const ItemState& item)
-{
-    return static_cast<std::int16_t>(item.id);
-}
-
 bool IsEmpty(const ItemState& item)
 {
     return item.id == Kernel::EmptyOwnItemId;
@@ -217,7 +212,7 @@ Core::Expected<Discarded, std::string> MarkTheListedTypes(std::span<ItemState> g
         for (std::size_t slot = 0; slot < grid.size(); ++slot)
         {
             const ItemState& item = grid[slot];
-            if (!IsEmpty(item) && SignedType(item) == type && item.occupied != 0)
+            if (!IsEmpty(item) && Kernel::SignedId(item.id) == type && item.occupied != 0)
             {
                 auto marked = MarkTheFootprint(grid, slot, SameAsTheCopy, resources);
                 if (!marked.HasValue() || marked.Value())
@@ -267,7 +262,7 @@ Core::Expected<Discarded, std::string> MarkTheChangedItems(Kernel::TradeState& t
                                                      "(Q-C961)",
                                                      slot)};
                     if (count < same.size())
-                        same[count] = SignedType(copy);
+                        same[count] = Kernel::SignedId(copy.id);
                     ++count;
                 }
                 auto marked = MarkTheFootprint(grid, slot, SameAsTheCopy, resources);
@@ -290,7 +285,7 @@ Core::Expected<Discarded, std::string> MarkTheChangedItems(Kernel::TradeState& t
 // 0x5bc5e6..0x5bc661: what 0x5bc5e0 does not store, with 0x402b30 (2 or 3 only the bundles 0x181e and 0x181f).
 bool IsNotWorthACopy(const ItemState& item)
 {
-    const Tables::ItemCode type{SignedType(item)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     const bool pet = type >= FirstPet && type <= LastPet;
     const bool guarded = std::ranges::find(GuardedTypes, Tables::ItemCode{type}) != GuardedTypes.end();
     if (pet || guarded || type >= FirstLateType)

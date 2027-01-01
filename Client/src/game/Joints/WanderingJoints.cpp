@@ -6,6 +6,7 @@
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalRetainedMath.h"
+#include "Math/WrappedIntegers.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
 #include "Joints/JointFamilies.h"
@@ -36,11 +37,6 @@ namespace
 {
 using Math::D;
 using Math::F32;
-
-std::int32_t Wrapped(std::int32_t value, std::uint32_t amount)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(value) + amount);
-}
 
 // +0x54 of the /0xb and /0x19: the 0xf8 arrow (an effect with a model).
 Effects::ModelEffect* ArrowOwner(const Kernel::JointState& joint)
@@ -76,9 +72,9 @@ struct Rates
 std::optional<std::array<float, 3>> Direction(std::int32_t phase, const Rates& rates)
 {
     namespace Math = Client::Math::Detail;
-    constexpr std::uint32_t FirstOffset = 0xd903;  // 0x53a9d8, 55555
-    constexpr std::uint32_t SecondOffset = 0x2b67; // 0x53aa33, 11111
-    const float a = F32(static_cast<double>(Wrapped(phase, FirstOffset)) * D(rates.first));
+    constexpr std::int32_t FirstOffset = 0xd903;  // 0x53a9d8, 55555
+    constexpr std::int32_t SecondOffset = 0x2b67; // 0x53aa33, 11111
+    const float a = F32(static_cast<double>(Client::Math::WrappedAdd(phase, FirstOffset)) * D(rates.first));
     const float b = F32(static_cast<double>(phase) * D(rates.second));
     const auto cosB = Math::CosineSpillF32(D(b));
     const auto sinB = Math::SineSpillF32(D(b));
@@ -91,7 +87,7 @@ std::optional<std::array<float, 3>> Direction(std::int32_t phase, const Rates& r
         return std::nullopt;
     const float upward = F32(*up);       // [ebp−0x54]
     const float sideways = F32(*across); // [ebp−0x50]
-    const float c = F32(static_cast<double>(Wrapped(phase, SecondOffset)) * D(rates.third));
+    const float c = F32(static_cast<double>(Client::Math::WrappedAdd(phase, SecondOffset)) * D(rates.third));
     const auto sinC = Math::SineSpillF32(D(c));
     const auto first = Math::CosineDoubleProductPC53(D(c), D(*cosA));
     const auto second = Math::CosineDoubleProductPC53(D(c), D(sideways));
@@ -119,7 +115,7 @@ Reach ReachOf(const Kernel::JointState& joint)
     // 0x53aaa2..0x53abbd: below 10 (20 for the arrow; NaN too) times 7 (times 4); otherwise, plus 60.
     const double early = arrow ? 20.0 : 10.0;
     const double grown = D(t) >= early ? D(t) + 60.0 : D(t) * (arrow ? 4.0 : 7.0);
-    const double divisor = static_cast<double>(Wrapped(joint.field9ec, 30u));
+    const double divisor = static_cast<double>(Client::Math::WrappedAdd(joint.field9ec, 30));
     const float blend = F32(grown / divisor * 30.0);
     // 0x53abff..0x53acaf: the fcomp with 0 keeps v if it is not negative (NaN too) and the one with 150 keeps 150 if it
     // is not less.

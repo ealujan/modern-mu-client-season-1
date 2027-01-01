@@ -3,6 +3,7 @@
 #include "Kernel/ActorSearch.h"
 #include "Actors/ActorEquipment.h"
 #include "Actors/ViewportHooks.h"
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
@@ -26,11 +27,6 @@ namespace
 namespace ItemModels = Tables::ItemModels;
 using Tables::FirstCodeOf;
 using Tables::ItemGroup;
-
-std::uint8_t ByteOf(std::span<const std::byte> bytes, std::size_t index)
-{
-    return std::to_integer<std::uint8_t>(bytes[index]);
-}
 
 // 0x513340 with the whole nibble: from 8 to 15 it leaves through the JA with 0 (0x51334e).
 std::uint8_t ShownLevelOf(std::uint8_t bits)
@@ -153,11 +149,11 @@ Core::Expected<void, std::string> ApplyEquipmentShown(const Protocol::Actors::Eq
     // 0x4c83b4..0x4c83dc: pkt[6] (byte 1), pkt[8] (byte 3) and pkt[9] (byte 4).
     constexpr std::uint8_t LevelMask = 0xf;
     constexpr int SlotShift = 4;
-    const std::uint8_t placeAndLevel = ByteOf(bytes, 1);
+    const std::uint8_t placeAndLevel = Core::U8At(bytes, 1);
     const ShownItem item{.type = Protocol::Items::InventoryItemType(shown.item),
                          .level = ShownLevelOf(placeAndLevel & LevelMask),
-                         .excellent = static_cast<std::uint8_t>(ByteOf(bytes, 3) & Kernel::ExcellentBits),
-                         .ancient = ByteOf(bytes, 4)};
+                         .excellent = static_cast<std::uint8_t>(Core::U8At(bytes, 3) & Kernel::ExcellentBits),
+                         .ancient = Core::U8At(bytes, 4)};
     const auto place = static_cast<std::uint8_t>(placeAndLevel >> SlotShift);
     constexpr std::uint8_t FirstBodyPlace = 2;
     constexpr std::uint8_t LastBodyPlace = 6;

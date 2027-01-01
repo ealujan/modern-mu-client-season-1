@@ -20,6 +20,7 @@
 #include "Audio/SoundId.h"
 #include <cmath>
 #include "Math/OriginalRetainedMath.h"
+#include "Math/WrappedIntegers.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ActorSpirit.h"
 #include "Fauna/FaunaObject.h"
@@ -1193,11 +1194,6 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
 
 namespace
 {
-std::int32_t AddWrapped(std::int32_t value, std::uint32_t amount)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(value) + amount);
-}
-
 Core::Expected<void, std::string> StepBloodCastleJoint(Kernel::JointState& joint, const Fauna::FaunaObject& owner,
                                                        Crt::CrtRandom* random)
 {
@@ -1210,9 +1206,9 @@ Core::Expected<void, std::string> StepBloodCastleJoint(Kernel::JointState& joint
     if (random == nullptr)
         return Core::Unexpected(std::string("0x535f18: falta el RNG del paso del joint 0x10f/3"));
     if (random->Next() % 5 == 0)
-        joint.life = AddWrapped(joint.life, 0xfffffffbu);
+        joint.life = Math::WrappedSubtract(joint.life, 5);
     else if ((random->Next() & 1) == 0)
-        joint.life = AddWrapped(joint.life, 1);
+        joint.life = Math::WrappedAdd(joint.life, 1);
     const auto angle = (static_cast<double>(joint.life) - joint.velocity.y) * static_cast<double>(0.05f);
     const auto product = Math::Detail::SineProductPC53(angle, 3.0f);
     if (!product.has_value())

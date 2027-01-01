@@ -9,6 +9,7 @@
 #include "Render/Billboard.h"
 #include "Math/OriginalRotation.h"
 #include "Math/Ftol.h"
+#include "Math/WrappedIntegers.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int2.hpp>
@@ -21,14 +22,6 @@ namespace Client::Kernel
 {
 namespace
 {
-std::int32_t WrappedAdd(std::int32_t a, std::int32_t b)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(a) + std::bit_cast<std::uint32_t>(b));
-}
-std::int32_t WrappedSubtract(std::int32_t a, std::int32_t b)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(a) - std::bit_cast<std::uint32_t>(b));
-}
 Core::PixelSize ScreenOf(const GameProjection& projection)
 {
     return {projection.screenWidth, projection.screenHeight};
@@ -51,9 +44,9 @@ Core::Expected<GameProjection, std::string> MakeGameProjection(const Render::Pas
     projection.horizontalScale = static_cast<float>((tangent / (width / 2)) * aspect);
     projection.verticalScale =
         static_cast<float>((tangent / (height / 2)) * (static_cast<double>(pass.screen.height) / height));
-    projection.centerX = WrappedAdd(pass.viewport.x, width / 2);
-    const auto top = WrappedSubtract(WrappedSubtract(pass.screen.height, pass.viewport.y), pass.viewport.w);
-    projection.centerY = WrappedAdd(top, height / 2);
+    projection.centerX = Math::WrappedAdd(pass.viewport.x, width / 2);
+    const auto top = Math::WrappedSubtract(Math::WrappedSubtract(pass.screen.height, pass.viewport.y), pass.viewport.w);
+    projection.centerY = Math::WrappedAdd(top, height / 2);
     projection.screenWidth = pass.screen.width;
     projection.screenHeight = pass.screen.height;
     return projection;
@@ -67,8 +60,8 @@ Core::Expected<glm::ivec2, std::string> ProjectGamePoint(const GameProjection& p
     // 0x6205d8, 0x6205f6: a point on the eye's plane divides by zero and FISTP stores the masked indefinite (Q-C1835).
     const auto x = Math::FtolLow((static_cast<double>(eye.x) / projection.horizontalScale) / eye.z);
     const auto y = Math::FtolLow((static_cast<double>(eye.y) / projection.verticalScale) / eye.z);
-    const auto screenX = WrappedSubtract(projection.centerX, x);
-    const auto screenY = WrappedAdd(projection.centerY, y);
+    const auto screenX = Math::WrappedSubtract(projection.centerX, x);
+    const auto screenY = Math::WrappedAdd(projection.centerY, y);
     // 0x620608..0x62062c: CDQ and IDIV by the screen's size.
     return glm::ivec2(Render::SignedReferenceFromPixelsX(screenX, ScreenOf(projection)),
                       Render::SignedReferenceFromPixelsY(screenY, ScreenOf(projection)));
@@ -79,8 +72,8 @@ UnprojectedPoint UnprojectGamePoint(const GameProjection& projection, std::int32
     // 0x620486..0x6204b0: 32-bit imul and the unsigned division by 640 and by 480 (mul by 0xcccccccd and 0x88888889).
     const std::uint32_t pixelX = Render::PixelsFromReferenceX(std::bit_cast<std::uint32_t>(x), ScreenOf(projection));
     const std::uint32_t pixelY = Render::PixelsFromReferenceY(std::bit_cast<std::uint32_t>(y), ScreenOf(projection));
-    const std::int32_t fromCenterX = WrappedSubtract(std::bit_cast<std::int32_t>(pixelX), projection.centerX);
-    const std::int32_t fromCenterY = WrappedSubtract(std::bit_cast<std::int32_t>(pixelY), projection.centerY);
+    const std::int32_t fromCenterX = Math::WrappedSubtract(std::bit_cast<std::int32_t>(pixelX), projection.centerX);
+    const std::int32_t fromCenterY = Math::WrappedSubtract(std::bit_cast<std::int32_t>(pixelY), projection.centerY);
     // 0x6204fe..0x620535: fild, fmul by the scale and by 0x6ba148 (2000) or 0x6ba768 (−2000), fstp.
     constexpr float Far = 2000.0f;
     constexpr float NegativeFar = -2000.0f;

@@ -25,6 +25,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/ContextMouse.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
@@ -33,6 +34,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/WindowSends.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/MouseState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/TradeState.h"
@@ -60,8 +62,6 @@ namespace Npc = Protocol::Npc;
 
 // 0x41ed10(0x19, 0, 0): the buttons' sound.
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
-// 0x6c8dcc: the maximum of MouseUpdateTime that the buttons leave.
-constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x5ed9fc..0x5eda71: 0x78abb27 at 2 with the repair mode on.
 constexpr std::uint8_t RepairCursorOn = 2;
 // 0x5ea090..0x5ea0ba: the warehouse's buttons, in VaultLayout: deposit, withdraw and the lock; the fourth is the
@@ -122,55 +122,26 @@ constexpr std::int32_t LastCheapLevel = 4;
 // 0x5e74f0: the question window 0x2000 asks before the keypad.
 constexpr std::int32_t Panel2000QuestionText = 0x1c0;
 
-bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
-            std::int32_t bottom)
-{
-    return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
-}
-
-// Whether the mouse is in `box`, counted from (x, y).
-bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
-{
-    return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
-}
-
 // The inventory's close button where the layout takes its click with an NPC's window open.
 bool OnTheInventorysCross(const Ui::GameUiContext& context)
 {
     const Kernel::HudState& hud = context.world.Hud();
     const Kernel::LayoutBox& cross = hud.inventoryLayout.npcClose;
-    const std::int32_t left = hud.inventoryX + cross.left;
-    const std::int32_t top = hud.inventoryY + cross.top;
-    return InRect(context, left, top, left + cross.width, top + cross.height);
-}
-
-std::int32_t Signed(std::uint16_t id)
-{
-    return static_cast<std::int16_t>(id);
-}
-
-const Items::InventoryServices& ServicesOf(const Ui::GameUiContext& context)
-{
-    static const Items::InventoryServices None{};
-    return context.inventory != nullptr ? *context.inventory : None;
+    return Ui::MouseIn(context, hud.inventoryX, hud.inventoryY, cross);
 }
 
 Items::InventoryMoveContext MovesOf(const Ui::GameUiContext& context, Items::ItemsState& items)
 {
-    return Items::InventoryMoveContext{
-        .world = context.world, .items = items, .random = context.random, .services = ServicesOf(context)};
-}
-
-// 0x62da70 and its copies: the waiting one becomes open.
-void CloseTheDialog(Ui::DialogState& dialogs)
-{
-    Ui::OpenTheWaitingDialog(dialogs);
+    return Items::InventoryMoveContext{.world = context.world,
+                                       .items = items,
+                                       .random = context.random,
+                                       .services = Items::ServicesOrNone(context.inventory)};
 }
 
 // 0x5b17f2..0x5b1856: what repair all does not count.
 bool IsLeftOutOfTheRepair(std::uint16_t id)
 {
-    const Tables::ItemCode type{Signed(id)};
+    const Tables::ItemCode type{Kernel::SignedId(id)};
     return InClosedRange(type, Codes::GuardianAngel, Codes::DarkRaven) || type == Codes::TransformationRing ||
            type == Codes::Spirit || type == Codes::Bolt || type == Codes::Arrow ||
            type >= FirstCodeOf(ItemGroup::Potions) ||
@@ -206,7 +177,7 @@ Core::Expected<void, std::string> AddTheRepairOf(const Kernel::WorldState& world
 // 0x5df417 and 0x5ded14..0x5dee3d: what selling asks to confirm.
 bool IsValuable(const Kernel::ItemState& item)
 {
-    const Tables::ItemCode type{Signed(item.id)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     const std::int32_t level = LevelOf(item);
     const std::uint32_t kind = item.flags1c & 3u;
     // 0x402b30 gives 2 or more only with the Bless (0x181e) and Soul (0x181f) bundles.
@@ -224,7 +195,7 @@ bool IsValuable(const Kernel::ItemState& item)
 // 0x5dee43..0x5dee79: what the shop does not buy.
 bool IsUnsellable(const Kernel::ItemState& item)
 {
-    const Tables::ItemCode type{Signed(item.id)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     const std::int32_t level = LevelOf(item);
     return InClosedRange(type, Codes::ScrollOfTheEmperor, Codes::SoulShardOfWizard) || type == Codes::BoxOfLuck ||
            type == Codes::AbsoluteWeaponOfArchangel || (type == Codes::RemedyOfLove && level >= 1 && level <= 5);
@@ -359,7 +330,7 @@ Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& contex
         const std::int32_t y = context.world.GameUi().npcWindowY;
         const Kernel::ShopLayout& layout = context.world.GameUi().npcLayouts.shop;
         // 0x5ed9c1..0x5eda20: the repair cursor.
-        if (InBox(context, x, y, layout.buy) && mouse.pendingClick)
+        if (Ui::MouseIn(context, x, y, layout.buy) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
             const bool on = state.repairCursor == 0;
@@ -367,31 +338,29 @@ Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& contex
             state.repairMode = on ? 1 : 0;
         }
         // 0x5eda2e..0x5eda71: the repair mode, toggled.
-        if (InBox(context, x, y, layout.repair) && mouse.pendingClick)
+        if (Ui::MouseIn(context, x, y, layout.repair) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
             state.repairMode ^= 1;
             state.repairCursor = state.repairMode != 0 ? RepairCursorOn : std::uint8_t{0};
         }
         // 0x5eda76..0x5ee0b9: repair all, C1 05 34 FF 00 in C3, without spending the click.
-        if (InBox(context, x, y, layout.repairAll) && mouse.pendingClick)
+        if (Ui::MouseIn(context, x, y, layout.repairAll) && mouse.pendingClick)
         {
             if (auto sent =
                     Ui::SendInC3(context, Npc::WriteRepair(Npc::RepairEverything, 0), "0x5edaa7: el C1 05 34 FF");
                 !sent.HasValue())
                 return sent;
         }
-        if (auto priced =
-                PriceTheRepairOfEverything(context.world, npc, items, context.random, ServicesOf(context).items);
+        if (auto priced = PriceTheRepairOfEverything(context.world, npc, items, context.random,
+                                                     Items::ServicesOrNone(context.inventory).items);
             !priced.HasValue())
             return priced;
     }
     // 0x5ee0c1..0x5ee128.
     if (!OnTheInventorysCross(context) || !mouse.pendingClick)
         return {};
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(mouse);
     if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
@@ -444,7 +413,7 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
     const std::array<Kernel::LayoutBox, 3> buttons{layout.deposit, layout.withdraw, layout.lock};
     for (std::size_t button = 0; button < buttons.size(); ++button)
     {
-        if (InBox(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY, buttons[button]))
+        if (Ui::MouseIn(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY, buttons[button]))
         {
             pressed = static_cast<std::int32_t>(button);
             break;
@@ -479,8 +448,7 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
         // 0x5ea24d..0x5ea261.
         if (auto closed = panels.Close(Ui::WarehousePanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
-        mouse.updateTime = 0;
-        mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+        Kernel::HoldTheWalk(mouse);
         return {};
     default:
         return {};
@@ -495,8 +463,8 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
         return {};
     // 0x5fe62e..0x5fe68a.
     if (context.world.NpcGrids().chaosMixState == 0 &&
-        InBox(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY,
-              context.world.GameUi().npcLayouts.chaosBox.mix) &&
+        Ui::MouseIn(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY,
+                    context.world.GameUi().npcLayouts.chaosBox.mix) &&
         mouse.pendingClick)
     {
         if (auto mixed = PressTheMixButton(context, mix, chat); !mixed.HasValue())
@@ -566,7 +534,7 @@ Core::Expected<bool, std::string> SellTheCursorItem(const Ui::GameUiContext& con
     const std::int32_t x = context.world.GameUi().npcWindowX;
     const std::int32_t y = context.world.GameUi().npcWindowY;
     // 0x5decd9..0x5ded0e: where one sells.
-    if (!InBox(context, x, y, context.world.GameUi().npcLayouts.shop.sellArea))
+    if (!Ui::MouseIn(context, x, y, context.world.GameUi().npcLayouts.shop.sellArea))
         return false;
     if (IsValuable(cursor))
     {
@@ -606,7 +574,7 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
     if (world.Trade().field78abacc == 0)
     {
         // 0x627100..0x6278f3: depositing zen. The zen against the record's, unsigned.
-        CloseTheDialog(dialogs);
+        Ui::OpenTheWaitingDialog(dialogs);
         if (amount > record.zen)
             Ui::PushDialog(dialogs, NotEnoughMoneyDialog);
         else if (auto sent = Ui::SendToTheNpcWindow(context, Npc::WriteWarehouseMoney(DepositType, amount),
@@ -618,7 +586,7 @@ Core::Expected<void, std::string> MoveTheWarehouseMoney(const Ui::GameUiContext&
     // 0x627bb9..0x628030: withdrawing zen. More than the warehouse's (signed) or more than 2000000000 in the inventory
     // (unsigned) is the error, which only warns without passing that cap.
     const std::uint32_t sum = record.zen + amount;
-    CloseTheDialog(dialogs);
+    Ui::OpenTheWaitingDialog(dialogs);
     if (money > static_cast<std::int32_t>(record.warehouseZen) || sum > MaxZen)
     {
         if (sum <= MaxZen)
@@ -647,8 +615,7 @@ Core::Expected<void, std::string> LeaveThePanel2000(const Ui::GameUiContext& con
         context.world.Panels().field78abb00 = 0;
     else
         context.world.Mouse().leftHeld = false;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(context.world.Mouse());
     if (auto sent =
             Ui::SendToTheNpcWindow(context, Protocol::Session::WriteWindowClose(), "0x5e7738/0x5e7992: el C1 03 31");
         !sent.HasValue())
@@ -665,29 +632,27 @@ Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& cont
     const auto y = context.world.Hud().inventoryY;
     // 0x5e74f0: the body uses the screen's window; the buttons count from the corner held from 0x78a5a14/10.
     const Kernel::AgreementLayout& layout = context.world.GameUi().npcLayouts.agreement;
-    if (InBox(context, 0, 0, layout.window))
+    if (Ui::MouseIn(context, 0, 0, layout.window))
         context.world.GameUi().mouseOnUi = 1;
     if (!context.world.Mouse().pendingClick)
         return {};
-    if (InBox(context, x, y, layout.checkbox))
+    if (Ui::MouseIn(context, x, y, layout.checkbox))
     {
-        context.world.Mouse().pendingClick = false;
-        context.world.Mouse().leftHeld = false;
+        Kernel::SpendTheClick(context.world.Mouse());
         context.world.Panels().field78abb08 ^= 1;
         return {};
     }
-    if (context.world.Panels().field78abb08 != 0 && InBox(context, x, y, layout.accept))
+    if (context.world.Panels().field78abb08 != 0 && Ui::MouseIn(context, x, y, layout.accept))
     {
-        context.world.Mouse().pendingClick = false;
-        context.world.Mouse().leftHeld = false;
+        Kernel::SpendTheClick(context.world.Mouse());
         context.world.Trade().warningKind = KeypadChoice;
         context.world.Trade().warningByte = NoAnswerYet;
         return Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts, 1,
                                   Panel2000QuestionText, ConfirmDialog);
     }
-    if (InBox(context, x, y, layout.back))
+    if (Ui::MouseIn(context, x, y, layout.back))
         return LeaveThePanel2000(context, panels, false);
-    if (InBox(context, x, y, layout.close))
+    if (Ui::MouseIn(context, x, y, layout.close))
         return LeaveThePanel2000(context, panels, true);
     return {};
 }

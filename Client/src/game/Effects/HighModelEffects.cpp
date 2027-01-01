@@ -14,6 +14,7 @@
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Actors/CharacterStep.h"
 #include "Assets/FaunaModels.h"
 #include "Effects/GuildMarkEffects.h"
@@ -89,18 +90,6 @@ constexpr std::int16_t FallingStarEffect = 0x625;
 
 using Math::D;
 using Math::F32;
-
-// 0x5fc8f0 and 0x5fcbd0: the vector rotated by the original's angle matrix (in degrees).
-glm::vec3 Rotated(const glm::vec3& vector, const glm::vec3& angles)
-{
-    return Math::OriginalVectorRotate(vector, Math::OriginalAngleMatrix(angles));
-}
-
-// One fld/fadd/fstp per axis.
-glm::vec3 Sum(const glm::vec3& a, const glm::vec3& b)
-{
-    return {F32(D(a.x) + D(b.x)), F32(D(a.y) + D(b.y)), F32(D(a.z) + D(b.z))};
-}
 
 // The global table's BMD (0x5769ad8 + type · 0xe0): the one in `faunaModels`, which follows the map's models, or else
 // the one in `models` (the items and Player.bmd), as MonsterSkeletonOf.
@@ -271,18 +260,18 @@ Core::Expected<void, std::string> BeginTheMovingLight(Effects::ModelEffect& effe
             effect.light = glm::vec3(1.0f);
         }
     }
-    effect.velocity = Rotated(rush, effect.transform.angles);
+    effect.velocity = Math::OriginalRotated(rush, effect.transform.angles);
     Kernel::WorldState& world = context.world;
     if (effect.ownerContext != &world.Hero())
         return {};
     constexpr float Reach = -150.0f; // 0xc3160000
     constexpr float HitRadius = 150.0f;
     constexpr int Hits = 4;
-    const glm::vec3 step = Rotated({0.0f, Reach, 0.0f}, effect.transform.angles);
+    const glm::vec3 step = Math::OriginalRotated({0.0f, Reach, 0.0f}, effect.transform.angles);
     glm::vec3 point = effect.transform.position;
     for (int hit = 0; hit < Hits; ++hit)
     {
-        point = Sum(step, point);
+        point = Math::OriginalVectorAdd(step, point);
         const Actors::SkillHitsRequest request{.skillIndex = effect.byte89,
                                                .point = point,
                                                .radius = HitRadius,
@@ -523,8 +512,8 @@ void Animate(Effects::ModelEffect& effect, const Models::Skeleton* skeleton,
 // 0x51fc80(effect, 1): the speed rotated by the angles, added to the position; with 0, unrotated.
 void Move(Effects::ModelEffect& effect, bool rotated)
 {
-    const glm::vec3 step = rotated ? Rotated(effect.velocity, effect.transform.angles) : effect.velocity;
-    effect.transform.position = Sum(step, effect.transform.position);
+    const glm::vec3 step = rotated ? Math::OriginalRotated(effect.velocity, effect.transform.angles) : effect.velocity;
+    effect.transform.position = Math::OriginalVectorAdd(step, effect.transform.position);
 }
 
 // 0x52cb98..0x52cd9d for this file's types: the animation of the BMDs in [0xad, 0x151) (except the 0x116 and the 0x147,
@@ -634,8 +623,8 @@ Core::Expected<void, std::string> StepTheSiegePulseJoints(Effects::ModelEffect& 
     constexpr double Spin = 72.0;
     effect.transform.angles = {90.0f, 0.0f, 0.0f};
     effect.copiedAngles.z = F32(D(effect.copiedAngles.z) + Spin);
-    const glm::vec3 reach = Rotated(effect.velocity, effect.copiedAngles);
-    glm::vec3 point = Sum(reach, effect.start);
+    const glm::vec3 reach = Math::OriginalRotated(effect.velocity, effect.copiedAngles);
+    glm::vec3 point = Math::OriginalVectorAdd(reach, effect.start);
     if (effect.subtype == 0)
     {
         constexpr int RiseSpan = 400;
@@ -866,7 +855,8 @@ Core::Expected<void, std::string> StepTheFallingStar(Effects::ModelEffect& effec
 // The speed (+0xcc) rotated by the angles (0x5fc8f0 and 0x5fcbd0) and added to the position, one fstp per axis.
 void Advance(Effects::ModelEffect& effect)
 {
-    effect.transform.position = Sum(Rotated(effect.velocity, effect.transform.angles), effect.transform.position);
+    effect.transform.position = Math::OriginalVectorAdd(Math::OriginalRotated(effect.velocity, effect.transform.angles),
+                                                        effect.transform.position);
 }
 
 // 0x52727b..0x527447, the 0x116/0: with an owner (+0x108, a character), the destination is its position plus the start.
@@ -880,7 +870,7 @@ Core::Expected<void, std::string> StepTheHomingPart(Effects::ModelEffect& effect
     const auto* owner = static_cast<const Kernel::ActorState*>(effect.ownerContext);
     if (owner == nullptr)
         return {};
-    const glm::vec3 target = Sum(owner->position, effect.start);
+    const glm::vec3 target = Math::OriginalVectorAdd(owner->position, effect.start);
     constexpr double Tilt = 20.0, TiltFloor = -90.0;                                        // 0x6b86d0 and 0x6ba1dc
     constexpr double Acceleration = static_cast<double>(std::bit_cast<float>(0x3ecccccdu)); // 0x6b87b4, 0.4f
     constexpr double LateBoost = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));    // 0x6b87b8, 0.1f
@@ -1085,7 +1075,7 @@ Core::Expected<void, std::string> StepThePiercingGlow(Effects::ModelEffect& effe
         Kernel::SharedModelPlacement placement = context.world.ModelPlacement(type);
         placement.origin = effect.start;
         context.world.PlaceModel(type, placement);
-        effect.transform.position = ActorBonePoint(*owner, GlowBone, GlowOffset, context.world);
+        effect.transform.position = Kernel::PublishedBonePoint(*owner, GlowBone, GlowOffset, context.world);
     }
     return Effects::EmitPiercingShotGlow(effect, context.world.Particles(), context.random, context.services);
 }
@@ -1123,7 +1113,7 @@ Core::Expected<void, std::string> StepTheBoltEmitter(Effects::ModelEffect& effec
         glm::vec3 angles{0.0f};
         angles.x = static_cast<float>(context.random.Next() % PitchSpan);
         angles.z = static_cast<float>(context.random.Next() % FullTurn);
-        const glm::vec3 back = Rotated(Reach, angles);
+        const glm::vec3 back = Math::OriginalRotated(Reach, angles);
         const glm::vec3 from{F32(D(position.x) - D(back.x)), F32(D(position.y) - D(back.y)),
                              F32(D(position.z) - D(back.z))};
         if (auto joint = CreateHighJoint(context.world, context.random, BoltJoint, from, position, angles,
@@ -1235,7 +1225,7 @@ void StepTheGrowingDecal(Effects::ModelEffect& effect)
 
 glm::vec3 PointAround(const Kernel::ActorState& actor, const glm::vec3& offset)
 {
-    return Sum(actor.position, Rotated(offset, actor.angles));
+    return Math::OriginalVectorAdd(actor.position, Math::OriginalRotated(offset, actor.angles));
 }
 
 HighEffectContext HighContextOf(const Actors::CharacterStepContext& context)
@@ -1247,13 +1237,6 @@ HighEffectContext HighContextOf(const Actors::CharacterStepContext& context)
             .models = context.models,
             .terrain = context.terrain,
             .faunaModels = context.faunaModels};
-}
-
-glm::vec3 ActorBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
-                         const Kernel::WorldState& world)
-{
-    const auto placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
-    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 bool IsHighModelEffect(std::int16_t type)
@@ -1396,7 +1379,7 @@ CreateHighModelEffect(const Kernel::ModelEffectArguments& arguments, const HighE
             break;
         }
         begun = BeginTheGuildMark(effect, *slot, *owner,
-                                  ActorBonePoint(*owner, GuildMarkBone, glm::vec3(0.0f), context.world),
+                                  Kernel::PublishedBonePoint(*owner, GuildMarkBone, glm::vec3(0.0f), context.world),
                                   context.world.Particles(), context.random, context.worldClock);
         break;
     }

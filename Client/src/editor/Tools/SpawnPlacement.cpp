@@ -21,12 +21,6 @@ namespace
 using ServerData::MonsterSetBaseSection;
 using ServerData::MonsterSpawn;
 
-const MonsterSetBaseSection* SectionOf(const Document::DocumentState& state, std::size_t section)
-{
-    const auto& sections = state.spawns.Sections();
-    return section < sections.size() ? &sections[section] : nullptr;
-}
-
 bool OnTheGrid(std::int64_t x, std::int64_t y)
 {
     return std::in_range<std::uint8_t>(x) && std::in_range<std::uint8_t>(y);
@@ -48,7 +42,7 @@ bool MoveCell(int& x, int& y, int dx, int dy)
 
 ToolResult PlaceSpawn(const Document::DocumentState& state, std::size_t section, MonsterSpawn spawn)
 {
-    const MonsterSetBaseSection* destination = SectionOf(state, section);
+    const MonsterSetBaseSection* destination = Document::SpawnSection(state, section);
     if (destination == nullptr)
     {
         return Core::Unexpected(ToolError::IndexOutOfRange);
@@ -64,7 +58,7 @@ ToolResult PlaceSpawn(const Document::DocumentState& state, std::size_t section,
 
 ToolResult MoveSpawn(const Document::DocumentState& state, PickedSpawn spawn, int dx, int dy)
 {
-    const MonsterSetBaseSection* section = SectionOf(state, spawn.section);
+    const MonsterSetBaseSection* section = Document::SpawnSection(state, spawn.section);
     if (section == nullptr || spawn.index >= section->spawns.size())
     {
         return Core::Unexpected(ToolError::IndexOutOfRange);
@@ -80,7 +74,7 @@ ToolResult MoveSpawn(const Document::DocumentState& state, PickedSpawn spawn, in
 
 ToolResult DeleteSpawn(const Document::DocumentState& state, PickedSpawn spawn)
 {
-    const MonsterSetBaseSection* section = SectionOf(state, spawn.section);
+    const MonsterSetBaseSection* section = Document::SpawnSection(state, spawn.section);
     if (section == nullptr || spawn.index >= section->spawns.size())
     {
         return Core::Unexpected(ToolError::IndexOutOfRange);

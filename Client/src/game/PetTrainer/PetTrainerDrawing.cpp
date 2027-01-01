@@ -76,12 +76,6 @@ constexpr std::uint32_t TitleBoxDesignWidth = 203;
 // 0x44d96a: a mix's rate.
 constexpr std::int32_t MixRate = 0x3c;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // What sprintf leaves in a stack buffer of `room` bytes, if it fits with its zero.
 Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
                                               std::string_view where)
@@ -112,7 +106,7 @@ Core::Expected<void, std::string> FillTheHelp(Ui::GameHudContext& context, const
 {
     if (!MouseIn(context, box))
         return {};
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     help = Ui::HelpView{.shown = true, .text = std::string(text.Value())};
@@ -125,7 +119,7 @@ Core::Expected<void, std::string> FillTheHelp(Ui::GameHudContext& context, const
 Core::Expected<void, std::string> FillTheSmallTitle(Ui::GameHudContext& context, std::string_view where,
                                                     TrainerSmallView& view)
 {
-    auto title = TextOf(context, TitleText, where);
+    auto title = Ui::TextOrError(context.texts, TitleText, where);
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     SelectFont(context, TrainerTitleFont);
@@ -138,7 +132,7 @@ Core::Expected<void, std::string> FillTheSmallTitle(Ui::GameHudContext& context,
 // 0x44b7a1..0x44b7c3 and 0x44c9df..0x44ca08: sprintf of text 1203 with the hero's name.
 Core::Expected<std::string, std::string> TheNameLine(const Ui::GameHudContext& context, std::string_view where)
 {
-    auto format = TextOf(context, NameText, where);
+    auto format = Ui::TextOrError(context.texts, NameText, where);
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     const std::string name =
@@ -156,7 +150,7 @@ Core::Expected<void, std::string> FillTheMenu(Ui::GameHudContext& context, const
     auto name = TheNameLine(context, "0x44b7c3");
     if (!name.HasValue())
         return Core::Unexpected(name.Error());
-    auto menu = TextOf(context, MenuText, "0x44b7d5");
+    auto menu = Ui::TextOrError(context.texts, MenuText, "0x44b7d5");
     if (!menu.HasValue())
         return Core::Unexpected(menu.Error());
     Keep(context, menu.Value(), view.line);
@@ -166,7 +160,7 @@ Core::Expected<void, std::string> FillTheMenu(Ui::GameHudContext& context, const
     {
         const bool hovered = MouseIn(context, layout.menu[button]);
         SelectFont(context, hovered ? TrainerHoverFont : TrainerTextFont);
-        auto text = TextOf(context, FirstButtonText + button, "0x44b850");
+        auto text = Ui::TextOrError(context.texts, FirstButtonText + button, "0x44b850");
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
         view.buttons[button].look = hovered ? TrainerLabel::Hovered : TrainerLabel::Normal;
@@ -184,7 +178,8 @@ Core::Expected<std::string, std::string> ThePriceLine(const Ui::GameHudContext& 
     case PetQuoteLine::Full:
     {
         // 0x44b248 and 0x44b4ba: sprintf of the text, without arguments, into the caller's buffer.
-        auto format = TextOf(context, quote.line == PetQuoteLine::NoPet ? NoPetText : FullText, "0x44b24e");
+        auto format =
+            Ui::TextOrError(context.texts, quote.line == PetQuoteLine::NoPet ? NoPetText : FullText, "0x44b24e");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         return Fits(context.texts, Crt::Sprintf(format.Value()), LineRoom, "0x44b24e");
@@ -193,7 +188,8 @@ Core::Expected<std::string, std::string> ThePriceLine(const Ui::GameHudContext& 
     case PetQuoteLine::Cost:
     {
         // 0x44b459..0x44b4ae: sprintf into 0x44b190's [EBP − 0x64] with the caller's buffer (the figure) and the copy.
-        auto format = TextOf(context, quote.line == PetQuoteLine::Short ? ShortText : CostText, "0x44b46e");
+        auto format =
+            Ui::TextOrError(context.texts, quote.line == PetQuoteLine::Short ? ShortText : CostText, "0x44b46e");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         return Fits(context.texts, Crt::Sprintf(format.Value(), std::string_view(quote.number)), LineRoom, "0x44b46e");
@@ -234,7 +230,7 @@ Core::Expected<void, std::string> FillTheRecoveryButton(Ui::GameHudContext& cont
     if (noPet)
         SelectFont(context, TrainerTextFont);
     context.hud.textColors.text = noPet ? TrainerNoPetColors.text : TrainerLabelColors.text;
-    auto label = TextOf(context, button == 0 ? HorseText : RavenText, "0x44caed");
+    auto label = Ui::TextOrError(context.texts, button == 0 ? HorseText : RavenText, "0x44caed");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     Keep(context, label.Value(), shown.label);
@@ -260,7 +256,7 @@ Core::Expected<void, std::string> FillTheRecovery(Ui::GameHudContext& context, I
     // 0x44ca08: the name stays in the buffer and nobody draws it (Q-C959); 0x44b190 writes over it.
     if (auto name = TheNameLine(context, "0x44ca08"); !name.HasValue())
         return Core::Unexpected(name.Error());
-    auto recovery = TextOf(context, RecoveryText, "0x44ca1a");
+    auto recovery = Ui::TextOrError(context.texts, RecoveryText, "0x44ca1a");
     if (!recovery.HasValue())
         return Core::Unexpected(recovery.Error());
     Keep(context, recovery.Value(), view.line);
@@ -281,7 +277,7 @@ Core::Expected<void, std::string> FillTheMixName(Ui::GameHudContext& context, st
     view.named = kind != 0;
     if (!view.named)
     {
-        auto format = TextOf(context, NoMixText, "0x44d9e5");
+        auto format = Ui::TextOrError(context.texts, NoMixText, "0x44d9e5");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         context.hud.textColors.text = TrainerNoMixColors.text;
@@ -293,7 +289,7 @@ Core::Expected<void, std::string> FillTheMixName(Ui::GameHudContext& context, st
     }
     context.hud.textColors.text = TrainerMixColors.text;
     // 0x44d91a..0x44d93d and 0x44d974..0x44d997: "%s %s" (0x6c6350) with the pet and 1212.
-    auto pet = TextOf(context, kind == 1 ? HorseText : RavenText, "0x44d92d");
+    auto pet = Ui::TextOrError(context.texts, kind == 1 ? HorseText : RavenText, "0x44d92d");
     if (!pet.HasValue())
         return Core::Unexpected(pet.Error());
     auto line = Fits(context.texts, Crt::Sprintf("%s %s", pet.Value(), mix), LineRoom, "0x44d92d");
@@ -308,7 +304,7 @@ Core::Expected<void, std::string> FillTheRateLine(Ui::GameHudContext& context, s
                                                   TrainerBoxView& view)
 {
     context.hud.textColors.text = TrainerBoxColors.text;
-    auto rateFormat = TextOf(context, RateText, "0x44da19");
+    auto rateFormat = Ui::TextOrError(context.texts, RateText, "0x44da19");
     if (!rateFormat.HasValue())
         return Core::Unexpected(rateFormat.Error());
     auto rate =
@@ -324,7 +320,7 @@ Core::Expected<void, std::string> FillThePriceLine(Ui::GameHudContext& context, 
                                                    const Kernel::CastleTaxes& taxes, TrainerBoxView& view)
 {
     const std::uint32_t price = TrainerMixPrice(kind);
-    auto priceFormat = TextOf(context, PriceText, "0x44da80");
+    auto priceFormat = Ui::TextOrError(context.texts, PriceText, "0x44da80");
     if (!priceFormat.HasValue())
         return Core::Unexpected(priceFormat.Error());
     const std::string taxed = ChaosMix::TaxedPriceText(price, taxes.chaosBox);
@@ -341,8 +337,8 @@ Core::Expected<void, std::string> FillThePriceLine(Ui::GameHudContext& context, 
 Core::Expected<void, std::string> FillTheJewelWarnings(Ui::GameHudContext& context, std::string_view mix,
                                                        TrainerBoxView& view)
 {
-    auto jewelFormat = TextOf(context, JewelText, "0x44dabf");
-    auto second = TextOf(context, JewelSecondText, "0x44daf4");
+    auto jewelFormat = Ui::TextOrError(context.texts, JewelText, "0x44dabf");
+    auto second = Ui::TextOrError(context.texts, JewelSecondText, "0x44daf4");
     if (!jewelFormat.HasValue())
         return Core::Unexpected(jewelFormat.Error());
     if (!second.HasValue())
@@ -361,9 +357,9 @@ Core::Expected<void, std::string> FillTheBoxLines(Ui::GameHudContext& context, s
 {
     SelectFont(context, TrainerBoxFont);
     context.hud.textColors = TrainerBoxColors;
-    auto title = TextOf(context, BoxTitleText, "0x44d899");
-    auto taxFormat = TextOf(context, TaxText, "0x44d8b4");
-    auto mix = TextOf(context, MixText, "0x44d92d");
+    auto title = Ui::TextOrError(context.texts, BoxTitleText, "0x44d899");
+    auto taxFormat = Ui::TextOrError(context.texts, TaxText, "0x44d8b4");
+    auto mix = Ui::TextOrError(context.texts, MixText, "0x44d92d");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     if (!taxFormat.HasValue())

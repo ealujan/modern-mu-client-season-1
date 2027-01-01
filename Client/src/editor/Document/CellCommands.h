@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Data/Terrain/TerrainGrid.h"
 #include "Document/Command.h"
 #include "Document/DocumentState.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -21,6 +23,12 @@ enum class CellLayer : std::uint8_t
     ClientAttributes,
     ServerAttributes,
 };
+
+// The place of (x, y) in a layer.
+[[nodiscard]] inline std::size_t CellOf(int x, int y)
+{
+    return static_cast<std::size_t>(y) * Data::Terrain::TerrainSide + static_cast<std::size_t>(x);
+}
 
 // Half-open, inside 0..256.
 struct CellRect

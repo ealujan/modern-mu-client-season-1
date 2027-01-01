@@ -1,6 +1,7 @@
 #include "Skills/HeroSkillsWizard.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
@@ -63,11 +64,6 @@ constexpr float VisibleAlpha = std::bit_cast<float>(std::uint32_t{0x3f333333}); 
 constexpr std::uint32_t TeleportWaitMs = 3000;                                    // 0x593146
 constexpr std::int32_t MaximumTries = 10;
 
-bool IsPlayer(const Kernel::ActorState& actor)
-{
-    return Tables::IsPlayerType(actor.type);
-}
-
 Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t action, const HeroSkillContext& context)
 {
     return SetTheActorAction(actor, action, CombatContextOf(context));
@@ -110,7 +106,7 @@ bool InReach(const Kernel::ActorState& hero, const Movement::GameMovementState& 
 // 0x4f5370: 0x4ea030 with 0x93 on a player and 5 on another.
 Core::Expected<void, std::string> ActTheTeleport(Kernel::ActorState& actor, const HeroSkillContext& context)
 {
-    return Act(actor, IsPlayer(actor) ? std::uint8_t{0x93} : std::uint8_t{5}, context);
+    return Act(actor, Tables::IsPlayerType(actor.type) ? std::uint8_t{0x93} : std::uint8_t{5}, context);
 }
 
 // The action with which Teleport and Teleport Ally do not run (0x593071..0x5930b8, 0x59267b..0x592799): the player in
@@ -118,7 +114,7 @@ Core::Expected<void, std::string> ActTheTeleport(Kernel::ActorState& actor, cons
 bool CannotTeleport(const Kernel::ActorState& actor)
 {
     const std::uint8_t action = actor.animation.action;
-    if (IsPlayer(actor) ? action == 0x93 : action == 5)
+    if (Tables::IsPlayerType(actor.type) ? action == 0x93 : action == 5)
         return true;
     if (actor.byte80 == 1 || actor.byte80 == 2)
         return true;
@@ -300,7 +296,7 @@ Core::Expected<void, std::string> WizardBranch::Use()
 // the speeds (0x4f3f80), action 0x44 and +0x378 at 0.
 Core::Expected<void, std::string> WizardBranch::ReleaseTheCharge()
 {
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     if (auto sent = SendTheMagicAttack(m_context.playerKey, "0x58a1be"); !sent.HasValue())
         return sent;
@@ -315,7 +311,7 @@ Core::Expected<void, std::string> WizardBranch::ReleaseTheCharge()
 // 0x558eb0, or the player's; the brake does not brake; action 0x45.
 Core::Expected<void, std::string> WizardBranch::ShootTheCharge()
 {
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     const auto chosenKey = Combat::ChosenKeyOf(m_world, m_context.guild, SlotOf(m_world, m_hero),
                                                m_world.SelectedTargets()[2], m_context.controlDown);
@@ -388,7 +384,7 @@ Core::Expected<void, std::string> WizardBranch::RaiseTheSoulBarrier()
 // +0x378 at 0.
 Core::Expected<void, std::string> WizardBranch::CastAround(std::uint8_t action, std::string_view where)
 {
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     if (!HasTheSilentName(m_world))
     {
@@ -507,7 +503,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
     }
     // 0x58eb62..0x58eb7a.
     m_hero.movement = 0;
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     return SetTheActorAction(m_hero, ActionByTheHands(m_hero), CombatContextOf(m_context));
 }
@@ -571,7 +567,7 @@ Core::Expected<void, std::string> WizardBranch::UseByReach()
             if (auto walked = WalkToTheChosen(); !walked.HasValue())
                 return walked;
         }
-        if (!InClosedRange(m_skill, 0x43, 0x47) && m_skill != 0x4c)
+        if (!Core::IsWithin(m_skill, 0x43, 0x47) && m_skill != 0x4c)
             return {};
     }
     const auto seen = SeesTheTarget();
@@ -633,7 +629,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheMagicKey()
 // it reads with Fenrir (0x590ae2) goes unused.
 Core::Expected<void, std::string> WizardBranch::CastTheAquaBeam()
 {
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     if (auto cast = CastAround(0x94, "0x59018f"); !cast.HasValue())
         return cast;
@@ -667,7 +663,7 @@ Core::Expected<void, std::string> WizardBranch::CastTheFlame()
 // 0x558eb0, or 0xffff without it; the 1E with the cell of +0x3a8; then 0x4f5290 and +0x378 at 0.
 Core::Expected<void, std::string> WizardBranch::CastAtTheWeaponTarget()
 {
-    if (!IsPlayer(m_hero))
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     std::uint16_t key = Protocol::Skills::NoSkillTargetKey;
     if (m_state.weaponSkill.target != -1)
@@ -803,9 +799,9 @@ WizardBranch::FindTheAllyCell(std::int32_t heroX, std::int32_t heroY, const Terr
         {
             // 0x59283b..0x5928de: the published hero's X (0x412810/0x40b800) and Y (0x4e7e40).
             Kernel::ActorState& published = m_world.Hero();
-            const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, m_context.random);
-            const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, m_context.random);
-            if (InClosedRange(x, 0x96, 0xc8) && InClosedRange(y, 0xb4, 0xe6))
+            const std::uint8_t x = Models::ReadProtected(published.cellX, published.cellXAccesses, m_context.random);
+            const std::uint8_t y = Models::ReadProtected(published.cellY, published.cellYAccesses, m_context.random);
+            if (Core::IsWithin(x, 0x96, 0xc8) && Core::IsWithin(y, 0xb4, 0xe6))
                 return std::optional<TeleportCell>{TeleportCell{.x = cellX, .y = cellY}};
         }
         if (wall == 0)

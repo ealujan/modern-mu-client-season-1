@@ -2,6 +2,7 @@
 
 #include "Kernel/ActorSearch.h"
 #include "Actors/ActorName.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Social/Duel.h"
@@ -29,7 +30,6 @@
 #include "Kernel/ShopTitles.h"
 #include "Tables/TextIndex.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -63,13 +63,6 @@ constexpr std::size_t TradeRequestedText = 475;
 constexpr std::size_t PartyRequestedText = 476;
 constexpr std::size_t PersonalShopText = Tables::Texts::CannotTradeNowText;
 constexpr std::size_t NotTheLeaderText = Tables::Texts::AlreadyInAPartyText;
-
-// What a protected cell reads: opens its entry and closes it, with its close's rand().
-std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return value;
-}
 
 // 0x451d10 and 0x451810: the character has a personal shop sign on 0x7245c8's map.
 bool HasAPersonalShop(const Kernel::WorldState& world, std::size_t index)
@@ -130,13 +123,6 @@ Core::Expected<void, std::string> SendTheShopRequest(const SocialRequestContext&
     return SendInC3(context, Protocol::PersonalShop::WriteShopItemsRequest(actor.key, actor.name), where);
 }
 
-// The name of a slot of 0x77f3cd0 or of the hero up to its first 0, for strcmp.
-std::string_view NameUntilZero(std::span<const std::byte> name)
-{
-    const auto end = std::ranges::find(name, std::byte{0});
-    return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
-}
-
 // The requests of the chat's commands (RunTheCommand already looked at Text.bmd).
 SocialRequestContext RequestsOf(const Chat::GameChatContext& chat)
 {
@@ -191,7 +177,7 @@ NoticeWithTheName(const SocialRequestContext& context, std::size_t text, std::ui
 
 bool AnotherLeadsTheParty(const Kernel::WorldState& world)
 {
-    return world.Hud().partyCount > 0 && NameUntilZero(world.Party().slots[0].name) != Actors::ChatNameOf(world.Hero());
+    return world.Hud().partyCount > 0 && Core::UpToNul(world.Party().slots[0].name) != Actors::ChatNameOf(world.Hero());
 }
 
 bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
@@ -202,7 +188,7 @@ bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
         const auto slot = static_cast<std::size_t>(member);
         if (slot >= world.Party().slots.size())
             break;
-        if (NameUntilZero(world.Party().slots[slot].name) == name)
+        if (Core::UpToNul(world.Party().slots[slot].name) == name)
             return true;
     }
     return false;
@@ -210,7 +196,7 @@ bool IsInTheParty(const Kernel::WorldState& world, std::size_t index)
 
 bool IsTheDuelRival(const Kernel::WorldState& world, std::size_t index)
 {
-    return Actors::ChatNameOf(world.Actors()[index]) == NameUntilZero(world.Duel().rivalName);
+    return Actors::ChatNameOf(world.Actors()[index]) == Core::UpToNul(world.Duel().rivalName);
 }
 
 CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_t index)
@@ -218,10 +204,10 @@ CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& ra
     const auto actors = world.Actors();
     Kernel::ActorState& other = actors[index];
     Kernel::ActorState& hero = world.Hero();
-    const std::int32_t otherX = ReadCell(other.cellX, other.cellXAccesses, random);
-    const std::int32_t heroX = ReadCell(hero.cellX, hero.cellXAccesses, random);
-    const std::int32_t otherY = ReadCell(other.cellY, other.cellYAccesses, random);
-    const std::int32_t heroY = ReadCell(hero.cellY, hero.cellYAccesses, random);
+    const std::int32_t otherX = Models::ReadProtected(other.cellX, other.cellXAccesses, random);
+    const std::int32_t heroX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
+    const std::int32_t otherY = Models::ReadProtected(other.cellY, other.cellYAccesses, random);
+    const std::int32_t heroY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
     return CellDistance{.x = std::abs(otherX - heroX), .y = std::abs(otherY - heroY)};
 }
 
@@ -237,12 +223,12 @@ bool NextToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_
     const auto actors = world.Actors();
     Kernel::ActorState& other = actors[index];
     Kernel::ActorState& hero = world.Hero();
-    const std::int32_t otherX = ReadCell(other.cellX, other.cellXAccesses, random);
-    const std::int32_t heroX = ReadCell(hero.cellX, hero.cellXAccesses, random);
+    const std::int32_t otherX = Models::ReadProtected(other.cellX, other.cellXAccesses, random);
+    const std::int32_t heroX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
     if (std::abs(otherX - heroX) > NextCell)
         return false;
-    const std::int32_t otherY = ReadCell(other.cellY, other.cellYAccesses, random);
-    const std::int32_t heroY = ReadCell(hero.cellY, hero.cellYAccesses, random);
+    const std::int32_t otherY = Models::ReadProtected(other.cellY, other.cellYAccesses, random);
+    const std::int32_t heroY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
     return std::abs(otherY - heroY) <= NextCell;
 }
 
@@ -331,7 +317,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RequestAParty(const Social
     const Kernel::ActorState& hero = context.world.Hero();
     // 0x56f13f..0x56f1b0. strcmp: the hero's name runs on into +0x1e3 if it fills the ten bytes.
     if (context.world.Hud().partyCount > 0 &&
-        NameUntilZero(context.world.Party().slots[0].name) != Actors::ChatNameOf(hero))
+        Core::UpToNul(context.world.Party().slots[0].name) != Actors::ChatNameOf(hero))
         return Handled({Chat::ChatCommandNotice{.text = NotTheLeaderText, .type = Ui::SystemMessage}});
     auto chosen = TheChosen(context.world, "0x56f1b1");
     if (!chosen.HasValue())

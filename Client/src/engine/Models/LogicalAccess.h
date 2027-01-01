@@ -55,4 +55,18 @@ private:
 // of what the last such close drawn from `random` left; empty before the first one, or past the record.
 [[nodiscard]] ENGINE_API std::optional<std::uint16_t> OwnRecordWordLeftAt(const Crt::CrtRandom& random,
                                                                           std::uint16_t offset);
+
+// A small variable read or written with its entry opened and closed around it (0x40b570 and 0x412810, 0x40b800 or the
+// inline close): the four rand() of the close that leaves its count at 0.
+[[nodiscard]] inline std::uint8_t ReadProtected(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& random)
+{
+    const LogicalAccess access(depth, random, SmallLogicalCloseRandoms);
+    return value;
+}
+
+inline void WriteProtected(std::uint8_t value, std::uint8_t& cell, std::uint8_t& depth, Crt::CrtRandom& random)
+{
+    const LogicalAccess access(depth, random, SmallLogicalCloseRandoms);
+    cell = value;
+}
 } // namespace Client::Models

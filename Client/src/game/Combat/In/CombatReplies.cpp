@@ -1,6 +1,7 @@
 #include "Combat/In/CombatReplies.h"
 #include "Kernel/ActorSearch.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -57,12 +58,6 @@ constexpr std::uint16_t PushWall = 0x20;
 constexpr Audio::SoundId ChaosCastleFallSound{0x60};
 constexpr std::size_t TerrainCells = 0x10000;
 
-std::string_view CString(std::string_view text)
-{
-    const auto end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 bool IsPushedBySkill(std::uint8_t skill)
 {
     return skill == FirstPushSkill || skill == SecondPushSkill;
@@ -83,7 +78,7 @@ Core::Expected<void, std::string> AddTheExperienceMessage(std::uint32_t amount, 
         return Core::Unexpected(std::string("0x4cfc9e: el texto 486 de Text.bmd no está"));
     if (chat.measure == nullptr)
         return Core::Unexpected(std::string("0x555190: no hay con qué medir el mensaje de la experiencia"));
-    const std::string text = Crt::Sprintf(CString(*format), amount);
+    const std::string text = Crt::Sprintf(Core::UpToNul(*format), amount);
     // 0x576798c and 0x5767990, in .bss: nothing MuRet ports writes a name to them (*inferred*, P-C252 d).
     return Chat::AddGameMessage(chat.world, chat.chat, *chat.measure, chat.screen, std::string_view{}, text,
                                 Ui::SystemMessage);

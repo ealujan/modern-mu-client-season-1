@@ -8,7 +8,6 @@
 #include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
 #include "Gui/GuiTextures.h"
-#include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Guild/GuildState.h"
@@ -165,13 +164,6 @@ struct EachSwatchField
         visit("top", shown.top, view.top);
     }
 };
-
-// A record list of `shown`, in `records`.
-template <typename Item, typename Each>
-FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
-{
-    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
-}
 } // namespace
 
 // The lists of records the documents read.

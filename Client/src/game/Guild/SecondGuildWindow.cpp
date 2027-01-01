@@ -38,6 +38,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/MouseState.h"
 #include "Guild/GuildTexts.h"
 #include "Render/BlendMode.h"
 #include "Tables/TextIndex.h"
@@ -72,8 +73,6 @@ constexpr std::int32_t NewMark = 2;
 // 0x655d70 and 0x6552b0: C1 04 54 01 (create) and 54 00.
 constexpr std::uint8_t CreateAnswer = 1;
 constexpr std::uint8_t ClosedAnswer = 0;
-// 0x6560c3..0x6560e9: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner, and what it leaves in 0x6c8dcc.
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x41ed10(0x19, 0, 0): the click of the close button and of the palette (CL10).
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 // 0x6236f0: the notices of 0x654f80 and 0x655c10.
@@ -135,18 +134,6 @@ constexpr auto CreatingIndex = static_cast<std::size_t>(Kernel::CreatingGuildInd
 
 using Math::F32;
 using Math::Truncate;
-
-template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
-{
-    const auto end = std::ranges::find(name, '\0');
-    return {name.data(), static_cast<std::size_t>(end - name.begin())};
-}
-
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(texts, index, where);
-}
 
 Core::Expected<void, std::string> Send(const GuildSender& send, Protocol::Outgoing packet, std::string_view where)
 {
@@ -286,7 +273,7 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
     }
     if (Ui::ClickTheButton(ButtonOf(guild, SecondGuildMarkButton), globals, context.mouseX, context.mouseY))
     {
-        auto text = TextOf(context.texts, NotEnabledText, "0x65607a");
+        auto text = Ui::TextOrError(context.texts, NotEnabledText, "0x65607a");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         if (context.measure == nullptr)
@@ -313,9 +300,8 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + close.left, base.y + close.top, close.width,
                          close.height, TopLeftRect))
         return {};
-    context.world.Mouse().pendingClick = false;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
+    // 0x6560c3..0x6560e9.
+    Kernel::UseTheButtonsClick(context.world.Mouse());
     if (auto sent = Send(context.send, Protocol::Guild::WriteMasterAnswer(ClosedAnswer), "0x65610a"); !sent.HasValue())
         return sent;
     context.world.RequestSound(ClickSound); // 0x41ed10 (CL10)
@@ -471,12 +457,12 @@ Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context,
     view.chosenSource = chosen.Value();
     SelectFont(context, FontKind::Normal);
     context.hud.textColors = PageColors;
-    auto first = TextOf(context.texts, FirstEditorText, "0x6538ab");
+    auto first = Ui::TextOrError(context.texts, FirstEditorText, "0x6538ab");
     if (!first.HasValue())
         return Core::Unexpected(std::move(first).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, first.Value(), 0);
     view.firstRow = first.Value();
-    auto second = TextOf(context.texts, SecondEditorText, "0x6538c3");
+    auto second = Ui::TextOrError(context.texts, SecondEditorText, "0x6538c3");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, second.Value(), 0);
@@ -488,7 +474,7 @@ Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context,
 Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& context, const GuildState& guild,
                                                        std::string_view where)
 {
-    const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
+    const auto index = Kernel::GuildIndexOf(context.world.Hero());
     if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
     return std::format(
@@ -508,22 +494,13 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
     return {};
 }
 
-// A button at its box in the layout: the corner and the box's offset, and its size.
-void PlaceTheButton(Ui::OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
-{
-    base.x = x + box.left;
-    base.y = y + box.top;
-    base.width = box.width;
-    base.height = box.height;
-}
-
 // The buttons the constructor places (0x654926..0x654a7a) and no draw writes: Next and Back, from the corner and the
 // layout, so a skin that moves them moves their click (preflight X-5).
 void PlaceTheSteppedButtons(SecondGuildWindowState& window, std::int32_t x, std::int32_t y)
 {
     const SecondGuildLayout& layout = window.layout;
-    PlaceTheButton(window.buttons[SecondGuildNextButton].base, layout.next, x, y);
-    PlaceTheButton(window.buttons[SecondGuildBackButton].base, layout.back, x, y);
+    Ui::PlaceTheBox(window.buttons[SecondGuildNextButton].base, layout.next, x, y);
+    Ui::PlaceTheBox(window.buttons[SecondGuildBackButton].base, layout.back, x, y);
 }
 
 Core::Expected<void, std::string> FillTheBackAndNext(Ui::GameHudContext& context, GuildState& guild,
@@ -545,7 +522,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
     view.hasGuild = context.world.Hero().guildStatus != NoGuildStatus;
     if (!view.hasGuild)
     {
-        auto question = TextOf(context.texts, QuestionText, "0x656497");
+        auto question = Ui::TextOrError(context.texts, QuestionText, "0x656497");
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, question.Value(), 0);
@@ -563,13 +540,13 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         mark.base.state = Ui::ShownWindow;
     }
     const SecondGuildLayout& layout = guild.secondWindow.layout;
-    PlaceTheButton(create.base, layout.create, view.x, view.y);
+    Ui::PlaceTheBox(create.base, layout.create, view.x, view.y);
     view.create = ViewOfTheGuildButton(context, create);
-    PlaceTheButton(mark.base, layout.mark, view.x, view.y);
+    Ui::PlaceTheBox(mark.base, layout.mark, view.x, view.y);
     view.mark = ViewOfTheGuildButton(context, mark);
     if (!MouseOverTheClose(context, view.x + layout.close.left, view.y + layout.close.top, layout.close.width))
         return {};
-    auto help = TextOf(context.texts, CloseHelpText, "0x6565ba");
+    auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x6565ba");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
@@ -584,7 +561,7 @@ Core::Expected<void, std::string> FillTheNameLabel(Ui::GameHudContext& context, 
 {
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = PageColors;
-    auto name = TextOf(context.texts, NameText, where);
+    auto name = Ui::TextOrError(context.texts, NameText, where);
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, name.Value(), 0);
@@ -655,7 +632,7 @@ Core::Expected<void, std::string> FillTheConfirmation(Ui::GameHudContext& contex
     SelectFont(context, FontKind::Normal);
     context.hud.textColors.background = Render::PackedColor{};
     view.textColors = context.hud.textColors;
-    auto name = TextOf(context.texts, NameText, "0x655b2a");
+    auto name = Ui::TextOrError(context.texts, NameText, "0x655b2a");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     view.name = Ui::WindowDrawing::CenteredText(
@@ -738,7 +715,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     {
         // 0x654900 copies them when it is built (0x45b170), after Text.bmd; MuRet, on each draw, because the language
         // may have changed.
-        auto label = TextOf(context.texts, ButtonTexts[button], "0x6549a7");
+        auto label = Ui::TextOrError(context.texts, ButtonTexts[button], "0x6549a7");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
         window.buttons[button].label = std::string(label.Value());
@@ -760,7 +737,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
         title = MarkText;
     else if (guild.createStep == ConfirmPage)
         title = ConfirmTitleText;
-    auto text = TextOf(context.texts, title, "0x656f89");
+    auto text = Ui::TextOrError(context.texts, title, "0x656f89");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());

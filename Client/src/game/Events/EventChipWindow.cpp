@@ -12,6 +12,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/TradeState.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldState.h"
@@ -42,7 +43,6 @@ namespace Chip = EventChipPlaces;
 
 // 0x4dd905: the length of the dialog field (0x6c8e78) with the entry open.
 constexpr std::int32_t SerialFieldLimit = 0xc;
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 
 // 0x5f70c7: the +4 of the models of windows 2 and 4.
 constexpr std::uint32_t StoneModelLevel = 0xf;
@@ -58,12 +58,6 @@ using Math::Truncate;
 bool InBox(std::int32_t mouseX, std::int32_t mouseY, const Ui::Rect& box)
 {
     return mouseX >= box.x && mouseX < box.x + box.width && mouseY >= box.y && mouseY < box.y + box.height;
-}
-
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(texts, index, where);
 }
 
 // 0x5e6d34..0x5e6dab with 0x6c7b8c at 1: GetText of the EDIT (vtable + 0x50, up to 0xff bytes) onto the stack and the
@@ -91,7 +85,7 @@ Result StepTheSerialNumber(const Ui::GameUiContext& context, const Ui::OpenWindo
         return {};
     if (CountInventoryItems(context.world.Inventory(), FreeSlot, AnyLevel) == 0)
     {
-        auto text = TextOf(context.texts, InventoryFullText, "0x5e6d22");
+        auto text = Ui::TextOrError(context.texts, InventoryFullText, "0x5e6d22");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::OpenMessageBox(context.world.DialogBox(), context.world.Dialogs(), text.Value());
@@ -126,9 +120,7 @@ Result StepTheCloseButton(const Ui::GameUiContext& context, const Ui::OpenWindow
     const Ui::Point inventory{context.world.Hud().inventoryX, context.world.Hud().inventoryY};
     if (!InBox(context.mouseX, context.mouseY, CloseBox(zones, inventory)) || !mouse.pendingClick)
         return {};
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(mouse);
     if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteEventWindowLeave(), "0x5e739e");
         !sent.HasValue())
         return sent;

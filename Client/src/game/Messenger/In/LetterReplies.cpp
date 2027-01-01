@@ -7,6 +7,7 @@
 #include "Messenger/GameLetters.h"
 #include "Actors/ActorName.h"
 #include "Chat/IChatRoomLinks.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Network/WireText.h"
 #include "Network/Packet.h"
@@ -93,18 +94,13 @@ constexpr std::uint8_t NoSpeaker = 0xff;
 // The model's mark: 0x4a0270 leaves 0x4dcb70's at 1.
 constexpr std::int32_t ReadType = 1;
 
-std::string CString(std::string_view text)
-{
-    return std::string(text.substr(0, text.find('\0')));
-}
-
 Core::Expected<std::string, std::string> TextOf(const Chat::ChatReceiveContext& context, std::size_t index,
                                                 std::string_view where)
 {
     const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
     if (!text)
         return Core::Unexpected(std::string(where) + ": el texto " + std::to_string(index) + " de Text.bmd no está");
-    return CString(*text);
+    return std::string(Core::UpToNul(*text));
 }
 
 // 0x555190(empty, text, 1).

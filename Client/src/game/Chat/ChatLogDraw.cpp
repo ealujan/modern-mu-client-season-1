@@ -5,6 +5,7 @@
 #include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"
+#include "Math/X87.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -50,16 +51,6 @@ constexpr std::int32_t SideHeight = 0x28;
 constexpr std::int32_t FrameExtra = 10;
 // 0x45d420: the buttons' transparency goes up or down by 0.2 (0x6b8854).
 constexpr float ButtonsFade = 0.2f;
-// _ftol (0x69fd3c): truncates toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
-
-float F32(double value)
-{
-    return static_cast<float>(value);
-}
 
 bool InRect(const ChatLogDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
 {
@@ -84,8 +75,8 @@ int HoverOf(const Ui::ChatLogFrame& frame, const ChatLogDrawView& view)
     const Kernel::LayoutBox& down = view.layout.downArrow;
     if (InRect(view, right + down.left, frame.y + down.top, down.width, down.height))
         return 2;
-    if (InRect(view, right + view.layout.barLeft, Truncate(frame.thumbY), Truncate(frame.thumbWidth),
-               Truncate(frame.thumbHeight)))
+    if (InRect(view, right + view.layout.barLeft, Math::Truncate(frame.thumbY), Math::Truncate(frame.thumbWidth),
+               Math::Truncate(frame.thumbHeight)))
         return 3;
     return 0;
 }
@@ -107,7 +98,7 @@ void FillTheBar(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFrame&
     const std::int32_t sides = log.rows / RowsPerSide;
     frame.height = sides * SideHeight + FrameExtra;
     out.sides = sides;
-    out.backgroundAlpha = F32(1.0 - static_cast<double>(log.alpha));
+    out.backgroundAlpha = Math::F32(1.0 - static_cast<double>(log.alpha));
     const int hover = HoverOf(frame, view);
     out.upArrow = PressKind(hover == 1 && log.state != 2, view.leftDown);
     out.downArrow = PressKind(hover == 2 && log.state != 2, view.leftDown);
@@ -289,9 +280,9 @@ void FillTheButtons(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFr
                     const ChatLogDrawContext& context, const ChatLogDrawView& view)
 {
     if (log.buttonsShown == 1 && frame.buttonsAlpha < 1.0f)
-        frame.buttonsAlpha = F32(static_cast<double>(frame.buttonsAlpha) + static_cast<double>(ButtonsFade));
+        frame.buttonsAlpha = Math::F32(static_cast<double>(frame.buttonsAlpha) + static_cast<double>(ButtonsFade));
     else if (log.buttonsShown == 0 && frame.buttonsAlpha > 0.0f)
-        frame.buttonsAlpha = F32(static_cast<double>(frame.buttonsAlpha) - static_cast<double>(ButtonsFade));
+        frame.buttonsAlpha = Math::F32(static_cast<double>(frame.buttonsAlpha) - static_cast<double>(ButtonsFade));
     out.buttonsAlpha = frame.buttonsAlpha;
     if (frame.buttonsAlpha <= 0.0f || view.chatOpen)
         return;

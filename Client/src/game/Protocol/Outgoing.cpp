@@ -20,4 +20,9 @@ Outgoing EncryptedC1(const Network::PacketWriter& writer)
 {
     return {Network::Xor32Encode(writer.Finish().Value()), Network::Delivery::Encrypted};
 }
+
+Outgoing EncryptedC2(const Network::PacketWriter& writer)
+{
+    return EncryptedC1(writer);
+}
 } // namespace Client::Protocol

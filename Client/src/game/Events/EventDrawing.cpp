@@ -112,12 +112,6 @@ constexpr std::string_view RewardFormat = "%6d"; // 0x6c63b4
 constexpr std::size_t ResultRecordBytes = 24;
 constexpr std::size_t ResultNameBytes = 10;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // Dword `offset` of the 0x108 bytes of +0x2c (the 24-byte records that 93 copies).
 std::int32_t ResultDword(const EventMapObject& event, std::size_t offset)
 {
@@ -166,7 +160,7 @@ Result AddTheRankingHeaders(BoxText& box)
         const std::size_t index = FirstRankingHeaderText + column;
         if (index == SkippedRankingHeaderText)
             continue;
-        auto header = TextOf(box.context, index, "0x40beb9");
+        auto header = Ui::TextOrError(box.context.texts, index, "0x40beb9");
         if (!header.HasValue())
             return Core::Unexpected(std::move(header).Error());
         const int x = RankingColumns[column] + (column == 2 ? 10 : 0);
@@ -206,7 +200,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
 {
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     box.tint = "titulo";
-    auto title = TextOf(box.context, RankingCongratulationsText, "0x40be35");
+    auto title = Ui::TextOrError(box.context.texts, RankingCongratulationsText, "0x40be35");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     AddLine(box, RankingTitleLeft, 0x46, title.Value());
@@ -237,7 +231,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
         if (row == count - 1)
         {
             box.tint = "propio";
-            auto own = TextOf(box.context, OwnRankingText, "0x40bf4c");
+            auto own = Ui::TextOrError(box.context.texts, OwnRankingText, "0x40bf4c");
             if (!own.HasValue())
                 return Core::Unexpected(std::move(own).Error());
             AddLine(box, RankingColumns[0], OwnRankingTitleTop, own.Value());
@@ -262,7 +256,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
 
 Result AddTheResultText(BoxText& box, int y, std::size_t index, std::string_view where)
 {
-    auto text = TextOf(box.context, index, where);
+    auto text = Ui::TextOrError(box.context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     AddCentered(box, y, text.Value());
@@ -271,8 +265,8 @@ Result AddTheResultText(BoxText& box, int y, std::size_t index, std::string_view
 
 Result AddTheChaosCastleTitles(BoxText& box, bool won)
 {
-    auto quest = TextOf(box.context, ChaosCastleQuestText, "0x40527c");
-    auto second = TextOf(box.context, won ? BloodCastleQuestText : BloodCastleFailedText, "0x40527c");
+    auto quest = Ui::TextOrError(box.context.texts, ChaosCastleQuestText, "0x40527c");
+    auto second = Ui::TextOrError(box.context.texts, won ? BloodCastleQuestText : BloodCastleFailedText, "0x40527c");
     if (!quest.HasValue())
         return Core::Unexpected(std::move(quest).Error());
     if (!second.HasValue())

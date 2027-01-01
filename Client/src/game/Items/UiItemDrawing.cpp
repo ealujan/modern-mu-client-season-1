@@ -38,7 +38,6 @@
 #include <glm/ext/vector_int4.hpp>
 #include <glm/trigonometric.hpp>
 
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -64,11 +63,6 @@ using Tables::ModelOf;
 using Tables::ModelSlot;
 
 using Math::F32;
-
-float Bits(std::uint32_t bits)
-{
-    return std::bit_cast<float>(bits);
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // 0x5e1480: the box's point.
@@ -461,60 +455,60 @@ float ScaleOf(ModelSlot model, std::int32_t& level, glm::vec3& position, glm::ve
     {
         float scale = 0.0f;
         if (model < FirstModelOf(ItemGroup::Armors))
-            scale = Bits(0x3b7f9724u);
+            scale = Math::FloatOf(0x3b7f9724u);
         else if (model < FirstModelOf(ItemGroup::Pants))
-            scale = Bits(0x3b7f9724u);
+            scale = Math::FloatOf(0x3b7f9724u);
         else if (IsModelIn(ItemGroup::Gloves, model))
-            scale = Bits(0x3b79096cu);
+            scale = Math::FloatOf(0x3b79096cu);
         else if (IsModelIn(ItemGroup::Pants, model))
-            scale = Bits(0x3b5844d0u);
+            scale = Math::FloatOf(0x3b5844d0u);
         else if (model >= FirstModelOf(ItemGroup::Boots))
-            scale = Bits(0x3b51b717u);
+            scale = Math::FloatOf(0x3b51b717u);
         if (model == ItemModels::SylpidrayHelm)
-            return Bits(0x3be56042u);
+            return Math::FloatOf(0x3be56042u);
         if (model == ItemModels::VenomMistArmor || model == ItemModels::VolcanoArmor)
-            return Bits(0x3b656042u);
+            return Math::FloatOf(0x3b656042u);
         if (model == ItemModels::DragonKnightArmor)
-            return Bits(0x3b5844d0u);
+            return Math::FloatOf(0x3b5844d0u);
         return scale;
     }
     const auto negativeLevel = [&level](std::uint32_t positive, std::uint32_t negative)
     {
         if (level >= 0)
-            return Bits(positive);
+            return Math::FloatOf(positive);
         level = 0;
-        return Bits(negative);
+        return Math::FloatOf(negative);
     };
     if (model == ItemModels::WingsOfDarkness)
-        return Bits(0x3ac49ba6u);
+        return Math::FloatOf(0x3ac49ba6u);
     if (model == ItemModels::JewelOfBlessPlus1 || model == ItemModels::JewelOfSoulPlus1)
-        return Bits(0x3b83126fu);
+        return Math::FloatOf(0x3b83126fu);
     if (IsModelIn(ItemGroup::Wings, model))
-        return Bits(0x3b03126fu);
+        return Math::FloatOf(0x3b03126fu);
     if (model >= ModelOf(ItemCodeOf(ItemGroup::Potions, 32)) && model <= ModelOf(ItemCodeOf(ItemGroup::Potions, 34)))
     {
         Add(position.y, Shift005);
         angles.x = 0.0f;
         angles.z = 0.0f;
-        return Bits(0x3b03126fu);
+        return Math::FloatOf(0x3b03126fu);
     }
     switch (Number(model))
     {
     case Number(ItemModels::Rena):
     case Number(ItemModels::GreatReignCrossbow):
-        return Bits(0x3b03126fu);
+        return Math::FloatOf(0x3b03126fu);
     case Number(ItemModels::EventBloodCastle03):
     case Number(ItemModels::DarkHorse):
-        return Bits(0x3ac49ba6u);
+        return Math::FloatOf(0x3ac49ba6u);
     case Number(ItemModels::DarkRaven):
-        return Bits(0x3ba3d70au);
+        return Math::FloatOf(0x3ba3d70au);
     case Number(ItemModels::CapeOfLord):
     case Number(ItemModels::DarkLordSleeve):
     case Number(ItemModels::ScrollOfArchangel):
-        return Bits(0x3b03126fu);
+        return Math::FloatOf(0x3b03126fu);
     case Number(ItemModels::BloodBone):
     case Number(ItemModels::InvisibilityCloak):
-        return Bits(0x3aebedfau);
+        return Math::FloatOf(0x3aebedfau);
     case Number(ItemModels::DivineSwordOfArchangel):
         return negativeLevel(0x3b23d70au, 0x3a83126fu);
     case Number(ItemModels::DivineStaffOfArchangel):
@@ -525,72 +519,72 @@ float ScaleOf(ModelSlot model, std::int32_t& level, glm::vec3& position, glm::ve
         break;
     }
     if (model >= ItemModels::BattleScepter && model <= ItemModels::LordScepter)
-        return Bits(0x3b449ba6u);
+        return Math::FloatOf(0x3b449ba6u);
     switch (Number(model))
     {
     case Number(ItemModels::GreatLordScepter):
-        return Bits(0x3b23d70au);
+        return Math::FloatOf(0x3b23d70au);
     case Number(ItemModels::QuestItem3rd00):
-        return Bits(0x3a9d4952u);
+        return Math::FloatOf(0x3a9d4952u);
     case Number(ItemModels::QuestItem3rd01):
-        return Bits(0x3b23d70au);
+        return Math::FloatOf(0x3b23d70au);
     case Number(ItemModels::RingOfLordEvent00):
-        return Bits(0x3b378034u);
+        return Math::FloatOf(0x3b378034u);
     case Number(ItemModels::MagicRing00):
-        return Bits(0x3b16bb99u);
+        return Math::FloatOf(0x3b16bb99u);
     default:
         break;
     }
     if (model >= ItemModels::JewelOfCreation && model < ItemModels::TearOfElf)
-        return Bits(0x3b23d70au);
+        return Math::FloatOf(0x3b23d70au);
     if (model >= ItemModels::TearOfElf && model < ModelOf(ItemCodeOf(ItemGroup::Potions, 27)))
-        return Bits(0x3b378034u);
+        return Math::FloatOf(0x3b378034u);
     switch (Number(model))
     {
     case Number(ItemModels::SiegePotion):
     case Number(ItemModels::ContractSummon):
     case Number(ItemModels::OrderGuardianLifeStone):
-        return Bits(0x3b23d70au);
+        return Math::FloatOf(0x3b23d70au);
     case Number(ItemModels::SplinterOfArmor):
-        return Bits(0x3af9096cu);
+        return Math::FloatOf(0x3af9096cu);
     case Number(ItemModels::BlessOfGuardian):
     case Number(ItemModels::ClawOfBeast):
     case Number(ItemModels::FragmentOfHorn):
-        return Bits(0x3b83126fu);
+        return Math::FloatOf(0x3b83126fu);
     case Number(ItemModels::BrokenHorn):
-        return Bits(0x3be56042u);
+        return Math::FloatOf(0x3be56042u);
     case Number(ItemModels::HornOfDoom):
-        return Bits(0x3ba3d70au);
+        return Math::FloatOf(0x3ba3d70au);
     case Number(ItemModels::SylphWindBow):
-        return Bits(0x3b102de0u);
+        return Math::FloatOf(0x3b102de0u);
     case Number(ItemModels::BlueFeather):
     case Number(ItemModels::Fruit):
-        return Bits(0x3b449ba6u);
+        return Math::FloatOf(0x3b449ba6u);
     default:
         break;
     }
     if (IsModelIn(ItemGroup::Potions, model))
-        return Bits(0x3b656042u);
+        return Math::FloatOf(0x3b656042u);
     if (IsModelIn(ItemGroup::Spears, model))
-        return Bits(0x3aebedfau);
+        return Math::FloatOf(0x3aebedfau);
     if (IsModelIn(ItemGroup::Staffs, model))
-        return Bits(0x3b102de0u);
+        return Math::FloatOf(0x3b102de0u);
     switch (Number(model))
     {
     case Number(ItemModels::Arrow):
-        return Bits(0x3a902de0u);
+        return Math::FloatOf(0x3a902de0u);
     case Number(ItemModels::Bolt):
-        return Bits(0x3a9d4952u);
+        return Math::FloatOf(0x3a9d4952u);
     case Number(ItemModels::MagicBox05):
-        return Bits(0x3b7f9724u);
+        return Math::FloatOf(0x3b7f9724u);
     case Number(ItemModels::MagicBox06):
-        return Bits(0x3ac49ba6u);
+        return Math::FloatOf(0x3ac49ba6u);
     case Number(ItemModels::MagicBox07):
-        return Bits(0x3af9096cu);
+        return Math::FloatOf(0x3af9096cu);
     case Number(ItemModels::MagicBox08):
-        return Bits(0x3a83126fu);
+        return Math::FloatOf(0x3a83126fu);
     default:
-        return Bits(0x3b23d70au);
+        return Math::FloatOf(0x3b23d70au);
     }
 }
 
@@ -706,7 +700,7 @@ Core::Expected<UiItemPlacement, std::string> PlaceUiItem(const UiItemCall& call,
     const std::int32_t step = Kernel::LevelOf(call.level);
     // 0x5e072f..0x5e075d: the point minus the camera (fsub and fstp), and 0x5fc790: the camera plus 0.07 (always) or
     // 0.1 of that, on the x87 with the fstp.
-    const float toCamera = always ? Bits(0x3d8f5c29u) : Bits(0x3dcccccdu);
+    const float toCamera = always ? Math::FloatOf(0x3d8f5c29u) : Math::FloatOf(0x3dcccccdu);
     for (int axis = 0; axis < 3; ++axis)
     {
         const float difference =

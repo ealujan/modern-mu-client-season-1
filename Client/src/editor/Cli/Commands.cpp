@@ -63,17 +63,6 @@ std::string Absolute(const std::filesystem::path& path)
     return Core::PathText(error ? path : absolute.lexically_normal());
 }
 
-std::string_view SideName(Document::Side side)
-{
-    return side == Document::Side::Client ? "client" : "server";
-}
-
-std::string Slashed(std::string name)
-{
-    std::ranges::replace(name, '\\', '/');
-    return name;
-}
-
 Core::Expected<Project::Project, CliError> OpenProject(const std::string& text)
 {
     auto folder = PathArgument(text, "the project");
@@ -197,13 +186,13 @@ std::string PointerOfPlace(const Checks::Place& place)
             [](const Checks::SpawnPlace& spawn)
             { return PointerOf({"spawns", std::to_string(spawn.section), "spawns", std::to_string(spawn.index)}); },
             [](const Checks::GatePlace& gate)
-            { return PointerOf({"gates", std::to_string(gate.number), SideName(gate.side)}); },
+            { return PointerOf({"gates", std::to_string(gate.number), Document::SideName(gate.side)}); },
             [](const Checks::CellPlace& cell) {
                 return PointerOf(
                     {"worlds", std::to_string(cell.world), "cells", std::to_string(cell.x), std::to_string(cell.y)});
             },
             [](const Checks::FilePlace& file)
-            { return PointerOf({"files", Slashed(Document::OriginalName(file.file))}); },
+            { return PointerOf({"files", Document::Slashed(Document::OriginalName(file.file))}); },
         },
         place);
 }
@@ -293,7 +282,7 @@ CommandOutcome Info(const std::string& project)
     for (const Project::ProjectFile& file : made.Files())
     {
         const bool changed = std::ranges::find(stale.Value(), file) != stale.Value().end();
-        files.push_back({{"side", SideName(Document::SideOf(file.file.kind))},
+        files.push_back({{"side", Document::SideName(Document::SideOf(file.file.kind))},
                          {"path", file.relative},
                          {"original_sha256", file.originalSha256},
                          {"original_changed", changed}});
@@ -460,7 +449,7 @@ CommandOutcome ExportProject(const std::string& project, const std::string& out,
     json written = json::array();
     for (const Project::ExportedFile& file : exported.Value().written)
     {
-        written.push_back({{"side", SideName(file.side)}, {"path", file.relative}});
+        written.push_back({{"side", Document::SideName(file.side)}, {"path", file.relative}});
     }
     json warnings = json::array();
     for (const Checks::Finding& finding : exported.Value().warnings)

@@ -1,5 +1,6 @@
 #include "Ui/OldEditWordMovement.h"
 
+#include "Core/Ascii.h"
 #include "Core/Letters.h"
 
 #include <cstddef>
@@ -9,19 +10,14 @@ namespace Client::Ui::OldEditWordMovement
 {
 namespace
 {
-bool IsSpaceOrTab(char character)
-{
-    return character == '\t' || character == ' ';
-}
-
 bool IsLeftWordWhitespace(char character)
 {
-    return IsSpaceOrTab(character) || character == '\n';
+    return Core::IsAsciiBlank(character) || character == '\n';
 }
 
 bool IsRightWordWhitespace(char character)
 {
-    return IsSpaceOrTab(character) || character == '\r';
+    return Core::IsAsciiBlank(character) || character == '\r';
 }
 
 bool IsWordDelimiter(char character)
@@ -57,7 +53,7 @@ std::size_t OffsetAfterCtrlRight(std::string_view text, std::size_t cursor)
         ++cursor;
     if (cursor < text.size() && text[cursor] == '\n')
         return cursor + 1;
-    while (cursor < text.size() && IsSpaceOrTab(text[cursor]))
+    while (cursor < text.size() && Core::IsAsciiBlank(text[cursor]))
         ++cursor;
     return cursor;
 }

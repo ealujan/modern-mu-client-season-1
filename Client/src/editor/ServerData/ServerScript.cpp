@@ -1,5 +1,6 @@
 #include "ServerData/ServerScript.h"
 
+#include "Core/Ascii.h"
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 
@@ -24,21 +25,6 @@ constexpr unsigned char FirstHighByte = 0x80;
 // GetToken's TempString and TokenString, with their terminating zero.
 constexpr std::size_t TokenBuffer = 100;
 
-bool IsSpace(unsigned char c)
-{
-    return c == ' ' || (c >= '\t' && c <= '\r');
-}
-
-bool IsDigit(unsigned char c)
-{
-    return c >= '0' && c <= '9';
-}
-
-bool IsAlpha(unsigned char c)
-{
-    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-}
-
 bool IsSymbol(unsigned char c)
 {
     return c == '#' || c == ';' || c == ',' || c == '{' || c == '}';
@@ -46,12 +32,12 @@ bool IsSymbol(unsigned char c)
 
 bool IsNumberByte(unsigned char c)
 {
-    return IsDigit(c) || c == '.' || c == '-';
+    return Core::IsAsciiDigit(c) || c == '.' || c == '-';
 }
 
 bool IsNameByte(unsigned char c)
 {
-    return IsAlpha(c) || IsDigit(c) || c == '.' || c == '_';
+    return Core::IsAsciiLetter(c) || Core::IsAsciiDigit(c) || c == '.' || c == '_';
 }
 
 // _ftol's integer indefinite, what (int) of a float outside an int gives on the x87.
@@ -131,7 +117,7 @@ private:
                 }
                 continue;
             }
-            if (!IsSpace(c))
+            if (!Core::IsAsciiSpace(c))
             {
                 return true;
             }
@@ -176,7 +162,7 @@ private:
         {
             return QuotedName();
         }
-        if (IsAlpha(c))
+        if (Core::IsAsciiLetter(c))
         {
             return Name();
         }

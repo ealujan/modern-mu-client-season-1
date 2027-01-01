@@ -121,11 +121,6 @@ Core::Expected<void, std::string> FollowTheOwner(ModelEffect& effect, std::strin
     return {};
 }
 
-glm::vec3 Rotated(const glm::vec3& vector, const glm::vec3& angles)
-{
-    return Math::OriginalVectorRotate(vector, Math::OriginalAngleMatrix(angles));
-}
-
 void AddTo(glm::vec3& target, const glm::vec3& offset)
 {
     for (int axis = 0; axis < 3; ++axis)
@@ -211,7 +206,7 @@ Core::Expected<void, std::string> BeginTheDeathStab(ModelEffects& effects, Model
     constexpr float Thrust = -70.0f;                    // 0xc28c0000
     effect.speed = 1.0f;
     effect.life = StabLife;
-    AddTo(effect.transform.position, Rotated(Offset, effect.transform.angles));
+    AddTo(effect.transform.position, Math::OriginalRotated(Offset, effect.transform.angles));
     effect.transform.scale = StabScale;
     effect.velocity.y = Thrust;
     if (effect.subtype != PiercingChildSubtype)
@@ -410,7 +405,7 @@ void BeginTheGateDebris(ModelEffect& effect, CrtRandom& random)
     effect.transform.scale = F32(static_cast<double>((random.Next() & 3) + 8) * Tenth);
     glm::vec3& angles = effect.transform.angles;
     angles.z = static_cast<float>(random.Next() % 360);
-    effect.velocity = Rotated(push, angles);
+    effect.velocity = Math::OriginalRotated(push, angles);
     effect.turnDirection = static_cast<float>(random.Next() % 5 + 2);
     if (effect.type == FirstGateDebrisEffect && effect.subtype == 0)
     {
@@ -702,8 +697,9 @@ void FinishTheStep(ModelEffect& effect, const Models::Skeleton* skeleton, const 
             }
         }
         // 0x51fc80: with 1, the velocity turned by the angles (0x51fc91..0x51fcdf); with 0, unturned (0x51fce7).
-        AddTo(effect.transform.position,
-              tail == Tail::Rotated ? Rotated(effect.velocity, effect.transform.angles) : effect.velocity);
+        AddTo(effect.transform.position, tail == Tail::Rotated
+                                             ? Math::OriginalRotated(effect.velocity, effect.transform.angles)
+                                             : effect.velocity);
     }
     --effect.life;
     if (effect.life <= 0)
@@ -1040,7 +1036,7 @@ Core::Expected<void, std::string> StepTheSpinningItem(ModelEffect& effect, float
     const bool longItem =
         item >= Tables::FirstCodeOf(Tables::ItemGroup::Spears) && item < Tables::FirstCodeOf(Tables::ItemGroup::Bows);
     const glm::vec3 behind{0.0f, longItem ? -180.0f : -150.0f, 0.0f}; // 0xc3340000, 0xc3160000
-    const glm::vec3 offset = Rotated(behind, effect.transform.angles);
+    const glm::vec3 offset = Math::OriginalRotated(behind, effect.transform.angles);
     glm::vec3& position = effect.transform.position;
     for (int axis = 0; axis < 3; ++axis)
         position[axis] = F32(D(offset[axis]) + D((*owner)[axis]));
@@ -1074,7 +1070,7 @@ Core::Expected<void, std::string> StepTheFallingRock(ModelEffect& effect, CrtRan
     const std::int32_t subtype = effect.subtype;
     const bool resting = subtype == 0 || subtype == 10 || subtype == 12;
     glm::vec3& position = effect.transform.position;
-    AddTo(position, resting ? effect.velocity : Rotated(effect.velocity, effect.transform.angles));
+    AddTo(position, resting ? effect.velocity : Math::OriginalRotated(effect.velocity, effect.transform.angles));
     constexpr double Drag = static_cast<double>(0.9f); // 0x6b8a1c
     for (int axis = 0; axis < 3; ++axis)
         effect.velocity[axis] = F32(D(effect.velocity[axis]) * Drag);
@@ -1367,7 +1363,7 @@ Core::Expected<void, std::string> StepTheFlameRing(ModelEffect& effect, Particle
     for (int flame = 0; flame < Flames; ++flame)
     {
         const glm::vec3 turn{0.0f, 0.0f, F32(static_cast<double>(flame) * 20.0)}; // 0x6b86d0
-        glm::vec3 point = Rotated(Radius, turn);
+        glm::vec3 point = Math::OriginalRotated(Radius, turn);
         AddTo(point, effect.transform.position);
         point.x = F32(static_cast<double>((random.Next() & 63) - 32) + D(point.x));
         point.y = F32(static_cast<double>((random.Next() & 63) - 32) + D(point.y));
@@ -1400,8 +1396,8 @@ Core::Expected<void, std::string> StepTheAirForce(ModelEffect& effect)
     if (angles == nullptr)
         return Core::Unexpected(Cut("0x525de6", "el 0x113/1 lee los ángulos de su dueño, que MuRet no tiene"));
     effect.transform.angles = *angles;
-    glm::vec3 offset = Rotated({0.0f, -70.0f, 0.0f}, effect.transform.angles); // 0xc28c0000
-    offset.z = F32(D(offset.z) + 100.0);                                       // 0x6b86b4
+    glm::vec3 offset = Math::OriginalRotated({0.0f, -70.0f, 0.0f}, effect.transform.angles); // 0xc28c0000
+    offset.z = F32(D(offset.z) + 100.0);                                                     // 0x6b86b4
     AddTo(effect.transform.position, offset);
     return {};
 }

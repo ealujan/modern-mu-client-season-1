@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
+#include "Render/Gpu/SdlReason.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelDrawSwitches.h"
@@ -11,7 +12,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 
-#include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <glm/ext/vector_float3.hpp>
 
@@ -265,17 +265,12 @@ SDL_GPUGraphicsPipeline* CreatePipeline(const GpuPipelineMaker& make, SDL_GPUDev
     return make(device, &info);
 }
 
-std::string Reason(const std::string& what)
-{
-    return what + ": " + SDL_GetError();
-}
-
 std::string ModelPipelineFailure(const ModelPipelineKey& key, bool skinned)
 {
-    return Reason(std::string("no se pudo armar el pipeline del 3D") + (skinned ? " animado" : "") + " (mezcla " +
-                  std::string(ModelBlendName(key.blend)) + ", culling " + (key.cull ? "sí" : "no") +
-                  ", prueba de profundidad " + (key.depthTest ? "sí" : "no") + ", escritura de profundidad " +
-                  (key.depthWrite ? "sí" : "no") + ")");
+    return SdlReason(std::string("no se pudo armar el pipeline del 3D") + (skinned ? " animado" : "") + " (mezcla " +
+                     std::string(ModelBlendName(key.blend)) + ", culling " + (key.cull ? "sí" : "no") +
+                     ", prueba de profundidad " + (key.depthTest ? "sí" : "no") + ", escritura de profundidad " +
+                     (key.depthWrite ? "sí" : "no") + ")");
 }
 } // namespace
 
@@ -358,7 +353,7 @@ Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& 
         pipeline = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), color, depth, shape);
         if (pipeline == nullptr)
             return Core::Unexpected(
-                Reason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
+                SdlReason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
     }
     if (Core::Expected<void, std::string> gui = pipelines.CreateGuiPipelines(device); !gui.HasValue())
         return Core::Unexpected(gui.Error());
@@ -377,7 +372,7 @@ Core::Expected<void, std::string> GpuPipelines::CreateGuiPipelines(const GpuDevi
         m_guis[index] = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), m_color, m_depth, shape);
         if (m_guis[index] == nullptr)
             return Core::Unexpected(
-                Reason("no se pudo armar el pipeline del GUI (mezcla " + std::string(GuiBlendName(blend)) + ")"));
+                SdlReason("no se pudo armar el pipeline del GUI (mezcla " + std::string(GuiBlendName(blend)) + ")"));
     }
     return {};
 }

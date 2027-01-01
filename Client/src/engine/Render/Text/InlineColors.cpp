@@ -1,5 +1,6 @@
 #include "Render/Text/InlineColors.h"
 
+#include "Core/CStrings.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
@@ -42,7 +43,7 @@ TextColors InlineColor(std::uint8_t code, const InlineColorContext& context)
 InlineText ParseInlineColors(std::string_view text, const InlineColorContext& context)
 {
     // strlen: the text ends at the first 0.
-    text = text.substr(0, text.find('\0'));
+    text = Core::UpToNul(text);
 
     InlineText parsed;
     parsed.text.reserve(text.size());

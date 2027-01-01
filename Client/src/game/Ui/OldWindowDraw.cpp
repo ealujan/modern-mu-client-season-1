@@ -1,7 +1,6 @@
 #include "Ui/OldWindowDraw.h"
 
-#include "Core/PixelSize.h"
-#include "Render/ReferenceScreen.h"
+#include "Math/X87.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
@@ -66,28 +65,6 @@ OldWindowDrawView WithCurrentFocus(const OldWindowManager& manager, const OldWin
     return current;
 }
 
-// _ftol (0x69fd3c): toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
-
-// rx and ry (0x5762ea8 and 0x5762eac): W / 640 and H / 480 as float. Without a screen, 1.
-double RatioX(Core::PixelSize screen)
-{
-    return screen.width > 0 ? static_cast<double>(Render::RatioX(screen)) : 1.0;
-}
-
-double RatioY(Core::PixelSize screen)
-{
-    return screen.height > 0 ? static_cast<double>(Render::RatioY(screen)) : 1.0;
-}
-
-float ToFloat(std::int32_t value)
-{
-    return static_cast<float>(value);
-}
-
 bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
 {
     return Ui::MouseInRect(view.mouseX, view.mouseY, x, y, width, height, TopLeftRect);
@@ -100,7 +77,7 @@ std::optional<Render::Color> OldWindowPalette(std::int32_t index, float alpha)
         return std::nullopt;
     // ftol(alpha · 255) and ftol(alpha · 179), of which glColor4ub takes the low byte.
     const auto byteOf = [](double value)
-    { return static_cast<float>(static_cast<std::uint32_t>(OldDraw::Truncate(value)) & 0xffu) / 255.0f; };
+    { return static_cast<float>(static_cast<std::uint32_t>(Math::Truncate(value)) & 0xffu) / 255.0f; };
     const PaletteEntry& entry = Palette[static_cast<std::size_t>(index)];
     const double scale = index == ShadowIndex ? static_cast<double>(ShadowAlpha) : static_cast<double>(FullAlpha);
     return Render::Color{.red = static_cast<float>(entry.red) / 255.0f,

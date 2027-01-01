@@ -54,11 +54,6 @@ constexpr std::uint16_t SpiritSprite = 0x5ac;
 constexpr std::uint16_t GlowSprite = 0x5fd;
 using Math::FullTurn;
 
-float Bits(std::uint32_t bits)
-{
-    return std::bit_cast<float>(bits);
-}
-
 // 0x532675 and 0x532bab: the own record's +0xf04 with an access opened and closed around it.
 Core::Expected<void, std::string> ReadTheVolley(Kernel::JointState& joint, CrtRandom& random,
                                                 const JointKernels::CreationServices* services, std::uint32_t address)
@@ -81,7 +76,7 @@ void KeepTheStart(Kernel::JointState& joint)
 void LightBySkill(Kernel::JointState& joint)
 {
     if (joint.skill == 0)
-        joint.light = {Bits(0x3e99999au), Bits(0x3e99999au), 1.0f};
+        joint.light = {Math::FloatOf(0x3e99999au), Math::FloatOf(0x3e99999au), 1.0f};
     else if (joint.skill == 1)
     {
         joint.speed = 10.0f;
@@ -109,7 +104,7 @@ Core::Expected<void, std::string> CreateSpiritJoint(Kernel::JointState& joint, c
         if (spirit)
             joint.blend = Lighter;
         joint.speed = 70.0f;
-        joint.light = {Bits(0x3dcccccdu), 0.5f, Bits(0x3e4ccccdu)};
+        joint.light = {Math::FloatOf(0x3dcccccdu), 0.5f, Math::FloatOf(0x3e4ccccdu)};
         joint.life = 49;
         joint.width = request.scale;
         joint.maximumCount = 9;
@@ -142,7 +137,7 @@ Core::Expected<void, std::string> CreateSpiritJoint(Kernel::JointState& joint, c
         if (spirit)
         {
             joint.blend = Lighter;
-            joint.light = {1.0f, 0.5f, Bits(0x3dcccccdu)};
+            joint.light = {1.0f, 0.5f, Math::FloatOf(0x3dcccccdu)};
         }
         else
             joint.light = glm::vec3(1.0f);
@@ -151,7 +146,7 @@ Core::Expected<void, std::string> CreateSpiritJoint(Kernel::JointState& joint, c
         if (spirit)
             joint.blend = Lighter;
         joint.speed = 40.0f;
-        joint.light = {1.0f, Bits(0x3f19999au), Bits(0x3ecccccdu)};
+        joint.light = {1.0f, Math::FloatOf(0x3f19999au), Math::FloatOf(0x3ecccccdu)};
         joint.life = 20;
         joint.width = request.scale;
         joint.maximumCount = 10;
@@ -224,7 +219,7 @@ Core::Expected<void, std::string> CreateSpiritJoint(Kernel::JointState& joint, c
         if (!spirit)
             joint.blend = Lighter;
         joint.speed = 50.0f;
-        joint.light = glm::vec3(Bits(0x3f333333u));
+        joint.light = glm::vec3(Math::FloatOf(0x3f333333u));
         joint.life = 39;
         joint.width = request.scale;
         joint.maximumCount = 15;
@@ -266,7 +261,7 @@ void FadeTheLight(Kernel::JointState& joint)
 Core::Expected<void, std::string> StepTheSpark(const Kernel::JointState& joint,
                                                const JointKernels::StepServices& services)
 {
-    const glm::vec3 local{Bits(0x3f4ccccdu), Bits(0x3ecccccdu), 1.0f};
+    const glm::vec3 local{Math::FloatOf(0x3f4ccccdu), Math::FloatOf(0x3ecccccdu), 1.0f};
     const auto rotation = static_cast<float>(services.random->Next() % FullTurn);
     return Sprite(services, SpiritSprite, joint.position, 4.0f, local, rotation, 0x538dda);
 }
@@ -300,11 +295,11 @@ Core::Expected<void, std::string> StepTheCross(Kernel::JointState& joint, const 
     CrtRandom& random = *services.random;
     std::optional<glm::vec3> local;
     if (joint.subtype == 2)
-        local = glm::vec3{1.0f, 0.5f, Bits(0x3dcccccdu)}; // 0x53959d
+        local = glm::vec3{1.0f, 0.5f, Math::FloatOf(0x3dcccccdu)}; // 0x53959d
     else if (joint.subtype == 0x15)
-        local = glm::vec3{Bits(0x3dcccccdu), 0.5f, 1.0f}; // 0x5395b4
+        local = glm::vec3{Math::FloatOf(0x3dcccccdu), 0.5f, 1.0f}; // 0x5395b4
     else if (joint.skill == 0)
-        local = glm::vec3{Bits(0x3e99999au), Bits(0x3e99999au), 1.0f}; // 0x5395eb
+        local = glm::vec3{Math::FloatOf(0x3e99999au), Math::FloatOf(0x3e99999au), 1.0f}; // 0x5395eb
     else if (joint.skill == 1)
         local = glm::vec3(0.5f); // 0x5395d4
     constexpr std::int32_t FadeLife = 10, DropLife = 19;
@@ -399,7 +394,7 @@ Core::Expected<void, std::string> StepTheBolt(Kernel::JointState& joint, const J
     {
         if (auto wandered = Wander(joint, services); !wandered.HasValue())
             return wandered;
-        local = glm::vec3{1.0f, 0.5f, Bits(0x3dcccccdu)};
+        local = glm::vec3{1.0f, 0.5f, Math::FloatOf(0x3dcccccdu)};
     }
     const auto first = static_cast<float>(random.Next() % FullTurn); // 0x5399a4, before reading the light.
     if (!local)
@@ -474,7 +469,7 @@ Core::Expected<void, std::string> Release(Kernel::JointState& joint, const Joint
                                        .angles = angles,
                                        .subtype = subtype,
                                        .ownerContext = nullptr,
-                                       .scale = Bits(0x3f666666u),
+                                       .scale = Math::FloatOf(0x3f666666u),
                                        .key = -1,
                                        .skill = 0,
                                        .skillSerial = 0,
@@ -505,7 +500,8 @@ Core::Expected<void, std::string> StepTheStill(Kernel::JointState& joint, const 
     glm::vec3 from = joint.position;
     joint.angles.x = static_cast<float>(joint.life);
     constexpr std::int32_t Glow = 0x5da, GlowSubtype = 5;
-    if (auto made = Particle(joint, services, 0x538f8e, Glow, GlowSubtype, from, glm::vec3(1.0f), Bits(0x3f666666u));
+    if (auto made =
+            Particle(joint, services, 0x538f8e, Glow, GlowSubtype, from, glm::vec3(1.0f), Math::FloatOf(0x3f666666u));
         !made.HasValue())
         return made;
     const auto random = RandomOf(joint, services, 0x538f96);
@@ -547,10 +543,10 @@ Core::Expected<void, std::string> StepTheSmoke(const Kernel::JointState& joint,
     const std::int32_t size = (random.Value()->Next() & Mask) + Base;
     const float scale = F32(static_cast<double>(size) * Hundredth);
     constexpr std::int32_t Smoke = 0x5f5, Glow = 0x5da, GlowSubtype = 6;
-    const glm::vec3 ember{1.0f, Bits(0x3e4ccccdu), Bits(0x3dcccccdu)};
+    const glm::vec3 ember{1.0f, Math::FloatOf(0x3e4ccccdu), Math::FloatOf(0x3dcccccdu)};
     if (auto made = Particle(joint, services, 0x539058, Smoke, 0, from, ember, scale); !made.HasValue())
         return made;
-    return Particle(joint, services, 0x539089, Glow, GlowSubtype, from, glm::vec3(1.0f), Bits(0x3f19999au));
+    return Particle(joint, services, 0x539089, Glow, GlowSubtype, from, glm::vec3(1.0f), Math::FloatOf(0x3f19999au));
 }
 
 // 0x53909f..0x539125 (the /0xe): the angles' x − 2 (0x6b8818) and rand() % 5: with 0 the 0x6f2/2 particle, with 1 or 2
@@ -698,7 +694,7 @@ Core::Expected<void, std::string> StepTheBurst(Kernel::JointState& joint, const 
                                            .angles = angles,
                                            .subtype = 0x10,
                                            .ownerContext = nullptr,
-                                           .scale = Bits(0x3f666666u),
+                                           .scale = Math::FloatOf(0x3f666666u),
                                            .key = -1,
                                            .skill = 0,
                                            .skillSerial = 0,

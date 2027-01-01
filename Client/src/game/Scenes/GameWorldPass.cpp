@@ -20,6 +20,7 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
+#include "Maps/MapText.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "MapScripts/Crywolf/CrywolfWater.h"
 #include "Math/HalfLifeMath.h"
@@ -168,7 +169,7 @@ Core::Expected<void, std::string> DrawTheTerrainCells(GameFrame& frame, const Te
     else if (map == CrywolfMap)
         stepped = StepTheCrywolfWaterCells(frame, view, cells);
     if (!stepped.HasValue())
-        return Core::Unexpected(stepped.Error() + ", en el " + MapText(map));
+        return Core::Unexpected(stepped.Error() + ", en el " + Maps::MapText(map));
     Terrain::DrawTerrainCells(frame.canvas->models, view, frame.water, cells);
     return {};
 }
@@ -185,7 +186,7 @@ Core::Expected<void, std::string> DrawTheGrass(GameFrame& frame, const Terrain::
     const Terrain::TerrainGrass grass{.heights = frame.tiles.GrassHeights(),
                                       .offsets = frame.context.world->Map().grassOffsets};
     if (auto grown = Terrain::DrawGrass(frame.canvas->models, view, frame.water, grass, cells); !grown.HasValue())
-        return Core::Unexpected(grown.Error() + ", en el pase del pasto del " + MapText(map));
+        return Core::Unexpected(grown.Error() + ", en el pase del pasto del " + Maps::MapText(map));
     return {};
 }
 
@@ -211,7 +212,7 @@ Core::Expected<void, std::string> DrawTheGroundMarks(GameFrame& frame)
     if (auto marked = Terrain::DrawGroundMarks(models, frame.context.states->terrain.groundMarks,
                                                *MapTerrain(frame).heights, components);
         !marked.HasValue())
-        return Core::Unexpected(marked.Error() + ", en el " + MapText(frame.context.world->CurrentMap()));
+        return Core::Unexpected(marked.Error() + ", en el " + Maps::MapText(frame.context.world->CurrentMap()));
     Render::ModelDrawState afterMarks = models.State();
     afterMarks.depthTest = true;
     models.SetState(afterMarks);
@@ -402,7 +403,7 @@ StageResult DrawTheObjects(GameFrame& frame)
     const bool knownObjects = HasTheObjectCases(map);
     if (!knownObjects &&
         std::ranges::any_of(FrameObjects(frame), [](const Kernel::WorldObject& object) { return object.alive; }))
-        return Core::Unexpected("0x6374ce: los objetos del " + MapText(map) +
+        return Core::Unexpected("0x6374ce: los objetos del " + Maps::MapText(map) +
                                 " (0x6046a0 → 0x602e90, 0x602ed0) no están portados: MuRet tiene los del 0 al 4, "
                                 "los del 6 al 23, los del 30, los del 31, los del 33, los del 34 y los de Kalima");
     if (auto loaded = LoadTheObjectModels(frame, map); !loaded.HasValue())
@@ -414,7 +415,7 @@ StageResult DrawTheObjects(GameFrame& frame)
             WorldObjects::DrawGameWorldObjects(canvas.models, frame.worldModels, FrameObjects(frame), frame.drawPolygon,
                                                &FrameLighting(frame), canvas.frameClock, ObjectPassOf(frame));
         !objects.HasValue())
-        return Core::Unexpected(objects.Error() + ", en el " + MapText(map));
+        return Core::Unexpected(objects.Error() + ", en el " + Maps::MapText(map));
     return FrameFlow::Next;
 }
 
@@ -433,7 +434,7 @@ StageResult DrawTheGroundEffects(GameFrame& frame)
                                            .ownerPosition = Effects::ActorPositionOf(*frame.context.world),
                                            .time = &frame.context.world->Time()});
         !ground.HasValue())
-        return Core::Unexpected(ground.Error() + ", en el " + MapText(map));
+        return Core::Unexpected(ground.Error() + ", en el " + Maps::MapText(map));
     return FrameFlow::Next;
 }
 
@@ -449,7 +450,7 @@ StageResult DrawTheCharacters(GameFrame& frame)
 {
     // 0x6374dd: 0x510d00, the characters, and at the end 0x42da60 with the TerrainWall.
     if (auto characters = DrawTheCharacterPass(frame); !characters.HasValue())
-        return Core::Unexpected(characters.Error() + ", en el " + MapText(frame.context.world->CurrentMap()));
+        return Core::Unexpected(characters.Error() + ", en el " + Maps::MapText(frame.context.world->CurrentMap()));
     return FrameFlow::Next;
 }
 
