@@ -20,8 +20,9 @@ namespace Client::Tooltips
 {
 // 0x40d530(line, option, value): a set's option with its value (the low byte) in its Text.bmd format text: 950 +
 // option up to 6, 632 for 7, 949 + option from 8 to 0x14, 970, 984 and 983 for 0x15 to 0x17 and 947 + option from 0x18
-// to 0x23. With another, the line stays as it was.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
+// to 0x23. With another, false, and the line stays as it was: the caller has no line for it (the original counted it
+// all the same: Q-C593, fixed).
+[[nodiscard]] GAME_API Core::Expected<bool, std::string>
 WriteTheSetOption(const Tables::TextTable* texts, std::string& line, std::uint8_t option, std::uint8_t value);
 
 // 0x5f7bc0: no blending and 0x77f3b66 at 0; a non-zero repair mode (0x78abb0c) becomes 1. With an item under the mouse

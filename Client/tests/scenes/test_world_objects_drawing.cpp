@@ -90,10 +90,16 @@ constexpr std::int16_t Rock = 1;
 
 // Any model: two one-triangle meshes of bone 0 (textures 0x41c and 0x41d) and a one-bone skeleton, without
 // animation.
+glm::vec3 PlaceOfBone(std::size_t bone)
+{
+    const auto step = static_cast<float>(bone);
+    return {100.0f + step, 200.0f + step, 300.0f + step};
+}
+
 class TwoMeshModels final : public Client::Models::IModelLibrary
 {
 public:
-    TwoMeshModels()
+    explicit TwoMeshModels(std::size_t bones = 1)
     {
         Mesh mesh;
         mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
@@ -109,7 +115,7 @@ public:
         Client::Models::BoneKey key;
         key.rotation = Client::Math::AngleQuaternion({0.0f, 0.0f, 0.0f});
         bone.actions = {{key}};
-        m_skeleton.bones = {bone};
+        m_skeleton.bones.assign(bones, bone);
         m_skeleton.actions = {
             Client::Models::ActionInfo{.repeats = true, .speed = 0.0f, .keyCount = 1, .lockPositions = false}};
     }
@@ -132,6 +138,19 @@ private:
     Skeleton m_skeleton;
     std::array<TextureSlot, 2> m_textures{TextureSlot{0x41c}, TextureSlot{0x41d}};
 };
+
+// The global pose with `bones` bones, each at its own place.
+Client::Kernel::PoseBuffer PoseOf(std::size_t bones)
+{
+    Client::Kernel::PoseBuffer pose;
+    for (std::size_t index = 0; index < bones; ++index)
+    {
+        Client::Math::BoneTransform bone(1.0f);
+        bone[3] = PlaceOfBone(index);
+        pose.bones.push_back(bone);
+    }
+    return pose;
+}
 
 // A model like Waterspout01: four one-triangle meshes of bone 0, each with its index's texture (0 to 3, slots 0x41c
 // to 0x41f) and the UV (0.125; 0.25), without animation.
@@ -418,56 +437,83 @@ TEST(WorldObjectsDrawingTest, TheGamePassDrawsTheLiveObjectsWithARandEach)
     }
 }
 
-// Lorencia's 0x38 (0x603149): after its rand(), two 0x5ac sprites at bones 48 and 57 with the stack offset that
-// 0x6002e0 left (the y is its try level, −1): at NaN, scale L · 5 and light (L · 0.6; L · 0.3; L · 0.1). The later
-// ones go on. Unposed (alpha below 0.01), the stack is 0x5ffdf0's, which is not read, and it cuts with the earlier
-// ones drawn and the later ones not looked at.
-TEST(WorldObjectsDrawingTest, TheLorenciaMerchantAnimalLeavesTwoGlowsAtNaN)
+// Lorencia's 0x38 (0x603149): after its rand(), a 0x5ac glow at each of its two lanterns (bones 48 and 57), with scale
+// L · 5 and light (L · 0.6; L · 0.3; L · 0.1). The original loses them (Q-C256). Almost transparent (alpha below 0.01)
+// it is not posed and has no glow; the later objects go on.
+TEST(WorldObjectsDrawingTest, TheLorenciaMerchantAnimalLightsItsTwoLanterns)
 {
-    const TwoMeshModels models;
+    constexpr std::size_t Bones = 59;
+    const TwoMeshModels models(Bones);
     std::vector<WorldObject> objects{
         ObjectAt(Rock, 100.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other),
         ObjectAt(0x38, 200.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other),
         ObjectAt(Rock, 300.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
+    const Client::Kernel::PoseBuffer pose = PoseOf(Bones);
     Client::Crt::CrtRandom random(7);
     Client::Particles::FrameSprites sprites;
     ModelBatch batch;
-    const auto drawn = DrawGame(batch, models, objects, {.map = Lorencia, .random = &random, .sprites = &sprites});
+    const auto drawn = DrawGame(batch, models, objects,
+                                {.map = Lorencia, .random = &random, .sprites = &sprites, .retainedPose = &pose});
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(objects[2].seen);
     EXPECT_EQ(batch.Vertices().size(), 18u);
     EXPECT_EQ(random.State(), SevenAfter(3).State());
     auto expected = SevenAfter(1);
     const auto light = static_cast<float>(static_cast<double>(expected.Next() % 30 + 70) * static_cast<double>(0.01f));
-    int glows = 0;
-    for (const auto& sprite : sprites.Sprites())
+    const auto live = sprites.Sprites();
+    ASSERT_TRUE(live[0].alive && live[1].alive);
+    EXPECT_FALSE(live[2].alive);
+    EXPECT_EQ(live[0].position, PlaceOfBone(48));
+    EXPECT_EQ(live[1].position, PlaceOfBone(57));
+    for (std::size_t lantern = 0; lantern < 2; ++lantern)
     {
-        if (!sprite.alive)
-            continue;
-        ++glows;
-        EXPECT_EQ(sprite.texture, 0x5ac);
-        EXPECT_EQ(std::bit_cast<std::uint32_t>(sprite.position.x), 0xffffffffu);
-        EXPECT_EQ(std::bit_cast<std::uint32_t>(sprite.position.y), 0xffffffffu);
-        EXPECT_EQ(std::bit_cast<std::uint32_t>(sprite.position.z), 0xffffffffu);
-        EXPECT_EQ(sprite.scale, static_cast<float>(static_cast<double>(light) * 5.0));
-        EXPECT_EQ(sprite.light.x, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.6f)));
-        EXPECT_EQ(sprite.light.y, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.3f)));
-        EXPECT_EQ(sprite.light.z, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.1f)));
-        EXPECT_EQ(sprite.rotation, 0.0f);
+        SCOPED_TRACE(lantern);
+        EXPECT_EQ(live[lantern].texture, 0x5ac);
+        EXPECT_EQ(live[lantern].scale, static_cast<float>(static_cast<double>(light) * 5.0));
+        EXPECT_EQ(live[lantern].light.x, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.6f)));
+        EXPECT_EQ(live[lantern].light.y, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.3f)));
+        EXPECT_EQ(live[lantern].light.z, static_cast<float>(static_cast<double>(light) * static_cast<double>(0.1f)));
+        EXPECT_EQ(live[lantern].rotation, 0.0f);
     }
-    EXPECT_EQ(glows, 2);
 
     for (auto& object : objects)
         object.seen = false;
     objects[1].alpha = 0.005f;
     Client::Crt::CrtRandom unposed(7);
+    Client::Particles::FrameSprites dark;
     ModelBatch second;
-    const auto cut = DrawGame(second, models, objects, {.map = Lorencia, .random = &unposed, .sprites = &sprites});
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_NE(cut.Error().find("0x60318a"), std::string::npos) << cut.Error();
-    EXPECT_FALSE(objects[2].seen) << "el de después no se mira";
-    EXPECT_EQ(second.Vertices().size(), 6u);
-    EXPECT_EQ(unposed.State(), SevenAfter(2).State());
+    const auto faint = DrawGame(second, models, objects,
+                                {.map = Lorencia, .random = &unposed, .sprites = &dark, .retainedPose = &pose});
+    ASSERT_TRUE(faint.HasValue()) << faint.Error();
+    EXPECT_TRUE(objects[2].seen);
+    EXPECT_EQ(second.Vertices().size(), 12u);
+    EXPECT_EQ(unposed.State(), SevenAfter(3).State());
+    EXPECT_FALSE(dark.Sprites()[0].alive);
+}
+
+// 0x6039cb: the arena's 9 is a lamp with its light on bone 1. The Lost Tower's 9 is another model, of one bone, and has
+// no light: the pose buffer's bone 1 would be another object's.
+TEST(WorldObjectsDrawingTest, TheArenaLampLightsAtItsBone)
+{
+    constexpr std::uint8_t Arena = 6;
+    const Client::Kernel::PoseBuffer pose = PoseOf(2);
+    for (const std::size_t bones : {std::size_t{2}, std::size_t{1}})
+    {
+        SCOPED_TRACE(bones);
+        const TwoMeshModels models(bones);
+        std::vector<WorldObject> objects{ObjectAt(9, 100.0f, 100.0f, Arena, Client::WorldObjects::ObjectScene::Other)};
+        Client::Crt::CrtRandom random(7);
+        Client::Particles::FrameSprites sprites;
+        ModelBatch batch;
+        const auto drawn = DrawGame(batch, models, objects,
+                                    {.map = Arena, .random = &random, .sprites = &sprites, .retainedPose = &pose});
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_EQ(sprites.Sprites()[0].alive, bones == 2);
+        if (bones != 2)
+            continue;
+        EXPECT_EQ(sprites.Sprites()[0].texture, 0x5ac);
+        EXPECT_EQ(sprites.Sprites()[0].position, PlaceOfBone(1));
+    }
 }
 
 // 0x6002e0 with map 4: the 3 takes a rand() (in the original's frame) and, before its body, a RenderBody with
@@ -525,8 +571,8 @@ TEST(WorldObjectsDrawingTest, TheLostTowerChromeGoesBeforeTheBody)
 }
 
 // 0x602ed0 with map 4: the 0x28 leaves two 0x5d5 of 2.5 over the object, 260 higher, with (L; L; L) and the turn r
-// and −r (r = ftol(clock · 0.1f) % 360); the 9 falls into the 6's case and leaves a 0x5ac at NaN. The 0x13 reads the
-// global pose's bones: without it, it cuts.
+// and −r (r = ftol(clock · 0.1f) % 360); the 9, of one bone, has no light. The 0x13 reads the global pose's bones:
+// without it, it cuts.
 TEST(WorldObjectsDrawingTest, TheLostTowerFrameLeavesItsSprites)
 {
     constexpr std::uint8_t LostTower = 4;
@@ -544,11 +590,10 @@ TEST(WorldObjectsDrawingTest, TheLostTowerFrameLeavesItsSprites)
     EXPECT_EQ(random.State(), SevenAfter(2).State());
     auto expected = SevenAfter(0);
     const auto first = static_cast<float>(static_cast<double>(expected.Next() % 30 + 70) * static_cast<double>(0.01f));
-    const auto second = static_cast<float>(static_cast<double>(expected.Next() % 30 + 70) * static_cast<double>(0.01f));
     const auto turn = static_cast<float>(static_cast<std::int64_t>(12345.0 * static_cast<double>(0.1f)) % 360);
     const auto live = sprites.Sprites();
-    ASSERT_TRUE(live[0].alive && live[1].alive && live[2].alive);
-    EXPECT_FALSE(live[3].alive);
+    ASSERT_TRUE(live[0].alive && live[1].alive);
+    EXPECT_FALSE(live[2].alive);
     for (std::size_t k = 0; k < 2; ++k)
     {
         SCOPED_TRACE(k);
@@ -558,9 +603,6 @@ TEST(WorldObjectsDrawingTest, TheLostTowerFrameLeavesItsSprites)
         EXPECT_EQ(live[k].light, glm::vec3(first));
         EXPECT_EQ(live[k].rotation, k == 0 ? turn : -turn);
     }
-    EXPECT_EQ(live[2].texture, 0x5ac);
-    EXPECT_TRUE(std::isnan(live[2].position.x));
-    EXPECT_EQ(live[2].scale, static_cast<float>(static_cast<double>(second) * 5.0));
 
     std::vector<WorldObject> boned{ObjectAt(0x13, 100.0f, 100.0f, LostTower, Client::WorldObjects::ObjectScene::Other)};
     Client::Crt::CrtRandom other(7);
@@ -1071,8 +1113,8 @@ private:
 // 0x6031f7: Devias' 0x67 looks at the frame that 0x4eb860 left in its model when posing it (+0xa8, the short of the
 // frame's ftol, 0 if it is not a key of the action) and, on the last key of its action, takes a rand(): & 31 at 0
 // moves it to action 1 with 0x4ea030 (the old one and its key stay as previous, the frame at 0), and otherwise to
-// action 0 (with 0 already set, nothing). With the frame on another key it takes nothing. Unposed (alpha below 0.01)
-// or with the action outside the table, it cuts.
+// action 0 (with 0 already set, nothing). With the frame on another key it takes nothing; unposed (alpha below 0.01) or
+// with the action outside the table, neither.
 TEST(WorldObjectsDrawingTest, TheDeviasSwitchingObjectChangesItsActionOnTheLastKey)
 {
     const SwitchingModels models;
@@ -1112,23 +1154,18 @@ TEST(WorldObjectsDrawingTest, TheDeviasSwitchingObjectChangesItsActionOnTheLastK
         }
     }
 
-    std::vector<WorldObject> unposed{ObjectAt(0x67, 200.0f, 100.0f, 2, Client::WorldObjects::ObjectScene::Other)};
-    unposed[0].alpha = 0.005f;
-    unposed[0].animation.frame = 5.0f;
+    std::vector<WorldObject> still{ObjectAt(0x67, 200.0f, 100.0f, 2, Client::WorldObjects::ObjectScene::Other),
+                                   ObjectAt(0x67, 200.0f, 100.0f, 2, Client::WorldObjects::ObjectScene::Other)};
+    still[0].alpha = 0.005f;
+    still[0].animation.frame = 5.0f;
+    still[1].animation.action = 2;
     Client::Crt::CrtRandom random(7);
     ModelBatch batch;
-    const auto cut = DrawGame(batch, models, unposed, {.map = 2, .random = &random});
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_NE(cut.Error().find("0x60320a"), std::string::npos) << cut.Error();
-    EXPECT_EQ(random.State(), SevenAfter(1).State());
-
-    std::vector<WorldObject> outside{ObjectAt(0x67, 200.0f, 100.0f, 2, Client::WorldObjects::ObjectScene::Other)};
-    outside[0].animation.action = 2;
-    Client::Crt::CrtRandom other(7);
-    ModelBatch second;
-    const auto beyond = DrawGame(second, models, outside, {.map = 2, .random = &other});
-    ASSERT_FALSE(beyond.HasValue());
-    EXPECT_NE(beyond.Error().find("0x603205"), std::string::npos) << beyond.Error();
+    const auto kept = DrawGame(batch, models, still, {.map = 2, .random = &random});
+    ASSERT_TRUE(kept.HasValue()) << kept.Error();
+    EXPECT_EQ(random.State(), SevenAfter(2).State());
+    EXPECT_EQ(still[0].animation.frame, 5.0f);
+    EXPECT_EQ(still[1].animation.action, 2);
 }
 
 // At 60, a draw between drawn frames (ADR 0030): draws and marks the seen ones, without the rand() of 0x602ed0 or its

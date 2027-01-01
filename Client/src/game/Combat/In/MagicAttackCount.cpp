@@ -70,8 +70,7 @@ Core::Expected<void, std::string> ApplyMagicAttackCount(const Protocol::Actors::
     world.LastAttacker() = static_cast<std::int32_t>(casterSlot);
     Kernel::ActorState& caster = world.Actors()[casterSlot];
     // 0x4cee0f.
-    if (auto raised =
-            Effects::RaiseTheHandShine(world.Actors(), world.HeroIndex(), casterSlot, world.Particles(), random);
+    if (auto raised = Effects::RaiseTheHandShine(world.Actors(), casterSlot, world.Particles(), random);
         !raised.HasValue())
         return raised;
     world.RequestSound(MagicAttackSound);

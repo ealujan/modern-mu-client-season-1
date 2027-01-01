@@ -86,6 +86,11 @@ struct StatFruit
 
 [[nodiscard]] GAME_API Core::Expected<StatFruit, Network::ProtocolError> ReadStatFruit(const Network::Packet& packet);
 
+// The 2C of the GameServer 0.97, C1 04: all in pkt[3]. 0xc0 is a stat that takes no more (result 2), 0x40 a fruit that
+// failed (1), and otherwise the points are in the low nibble and the stat in the high one, in the client's own order.
+[[nodiscard]] GAME_API Core::Expected<StatFruit, Network::ProtocolError>
+ReadShortStatFruit(const Network::Packet& packet);
+
 // A 23 shorter than what the client reads (the GameServer 0.97, 07 Q-C1240): 0x4d10d0 leaves the dropped place
 // (0x6c82ec) at −1 on all its paths (0x4d13d1 and 0x4d13e5) and, with pkt[3] other than 0, the cursor empty (0x7879fbc
 // at 0, 0x4d13c7), on all of them too. `result` is pkt[3], if it arrived.

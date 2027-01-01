@@ -166,7 +166,7 @@ struct ChatInputState
     Ui::OldEdit dialogEdit = DialogFieldEdit();
     // [0x5763508]: the dialogs' second EDIT (the class 0x4674c0 that WinMain builds at 0x4bb395), with ES_PASSWORD and
     // the filter its draw gives it. In the game the dialog 0x7d uses it (0x630af0 shows it, places it, gives it the
-    // focus and draws it; the yes of 0x62a878 reads it and empties it, and nobody hides it: Q-C1295). What is typed
+    // focus and draws it; the yes of 0x62a878 reads it, and closing the dialog empties it and hides it). What is typed
     // goes in with the focus on ChatFocus::NumberField; in view, with its +0x48 (`numberField.base.state`).
     Ui::OldEdit numberField = NumberFieldEdit();
     // 0x77f3b68: the dialog field turned on (the Guild Master's 01, 0x4e3450, and the Create button, 0x655d70; 0x6570b0

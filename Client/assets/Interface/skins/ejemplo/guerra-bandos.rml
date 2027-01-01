@@ -11,7 +11,8 @@
     <div data-for="side : sides">
         <div data-class-segundo="side.slot == 1">
             <mu-rect class="bando-filo" canvas="hud-top" mode="alpha"/>
-            <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-if="side.mark != ''"
+                    data-attr-src="side.mark"/>
             <mu-names class="bando-nombre" canvas="hud-top" align="center" letters="0.82"
                       data-attr-labels="side.kind + '&#9;bold&#9;0&#9;0&#9;' + side.name">
                 <span kind="equipo"/>

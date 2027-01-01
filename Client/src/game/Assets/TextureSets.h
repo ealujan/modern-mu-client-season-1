@@ -60,7 +60,7 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 17> MapBannerTextur
 // those of the skills, which 0x61ae60 uploads from 0x61ccb0. GameModels uploads them with the models, and they stay. 2
 // and 3, Cursor and CursorPush, do not: they belong to WindowTextureSet, which each scene uploads and releases, the
 // game too. The log's track, nis_back at 0x640, is overwritten by Skill\SwordEff.jpg with GL_LINEAR later in the same
-// function (0x61ccb0, Q-C463): the skill's stays.
+// function (0x61ccb0, Q-C463): the skill's stays, and it goes with the effects', which publish their size.
 //
 // Frame windows: win_check at 0x64a (0x61d1f0, with 0x63bd00), the commands checkbox; CursorID_Wnd at 0x65b (0x61d3ab),
 // the selected character's label. The old windows (UI/OldWindowDraw.h): win_titlebar, win_button, win_size, win_resize
@@ -79,7 +79,7 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 17> MapBannerTextur
 // password box and its button: bar.jpg and back1 to back3 at 0xfd to 0x100 (0x61d3e3..0x61d43a, after menu01_new2) and
 // lock_01 to lock_04 at 0x126 to 0x129 (0x61b2c3..0x61b31d, after level_02, accept_box and mix_button at 0x121 to
 // 0x125, which belong to the chaos box).
-inline constexpr std::array<Data::Textures::TextureSetEntry, 129> HudTextureSet{{
+inline constexpr std::array<Data::Textures::TextureSetEntry, 128> HudTextureSet{{
     {"Interface\\CursorAttack.tga", 0x04, TextureSetsDetail::LinearClamp},
     {"Interface\\CursorGet.tga", 0x05, TextureSetsDetail::LinearClamp},
     {"Interface\\CursorTalk.tga", 0x06, TextureSetsDetail::LinearClamp},
@@ -144,7 +144,6 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 129> HudTextureSet{
     {"Interface\\Menu03_new_AG.jpg", 0x101, TextureSetsDetail::NearestClamp},
     {"Interface\\pet1.jpg", 0x65d, TextureSetsDetail::NearestClamp},
     {"Interface\\pet2.jpg", 0x65e, TextureSetsDetail::NearestClamp},
-    {"Skill\\SwordEff.jpg", 0x640, TextureSetsDetail::LinearClamp},
     // 0x61e385..0x61e46e: siege controls, NEAREST/CLAMP.
     {"Interface\\BattleSkill.tga", 0x65f, TextureSetsDetail::NearestClamp},
     {"Interface\\senatusmap.jpg", 0x660, TextureSetsDetail::NearestClamp},
@@ -290,12 +289,14 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 3> GlowTextureSet{{
 // last two have their own physical slots. What hangs from a player (0x509340 and 0x50ba30) also asks for Shiny03 at
 // 0x5fe (0x61d937) and Object9's Impack03 at 0x5ad (0x61e799), from the same branchless loop of 0x61ccb0 and with the
 // same sampling.
-inline constexpr std::array<Data::Textures::TextureSetEntry, 81> EffectTextureSet{{
+inline constexpr std::array<Data::Textures::TextureSetEntry, 82> EffectTextureSet{{
     {"Effect\\Fire01.jpg", 0x5d9, TextureSetsDetail::LinearClamp},
     // 0x61d523: Fire03 for particle 0x5db/0 of Crywolf's effect 0x147/1.
     {"Effect\\Fire03.jpg", 0x5db, TextureSetsDetail::LinearClamp},
     // 0x61d663: ShockWave at 0x6eb, the wave of the horse's gallop in Icarus (0x44431b).
     {"Effect\\ShockWave.jpg", 0x6eb, TextureSetsDetail::LinearClamp},
+    // 0x61d81b: SwordEff at 0x640, the particle of Crywolf's Dark Elf when it attacks (0x4316f7 and 0x431ae8).
+    {"Skill\\SwordEff.jpg", 0x640, TextureSetsDetail::LinearClamp},
     // 0x61d67f: Flame01 at 0x5de, for flame 0x5de/7 of object 0x43 on map 54.
     {"Effect\\Flame01.jpg", 0x5de, TextureSetsDetail::LinearClamp},
     {"Effect\\flare01.jpg", 0x5ac, TextureSetsDetail::LinearClamp},

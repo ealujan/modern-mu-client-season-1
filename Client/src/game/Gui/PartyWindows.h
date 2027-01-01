@@ -8,7 +8,6 @@
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/Text/FontSet.h"
 
 #include <array>
 #include <memory>

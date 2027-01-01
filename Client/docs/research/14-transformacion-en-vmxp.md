@@ -90,3 +90,7 @@ clic→D3→caminar2→llegada0. No simulan que la sesión XP haya logrado camin
 con0x20 activo. El protocolo portable sigue el contrato de1.02 y conserva sus
 diagnósticos de longitud; este trabajo no inventa un perfil de compatibilidad
 para aceptar silenciosamente el registro corto observado.
+
+**2026-12-30:** ese perfil ya existe, aparte y a propósito ([ADR 0017](../../../docs/adr/0017-viewport-truncado.md)): si
+el lector de 1.02 da `TooShort`, la fila prueba la forma corta del `45` y del `12`. Con el registro cortado después del
+nombre, el personaje queda en su celda.

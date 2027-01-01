@@ -490,6 +490,7 @@ TEST_F(ExampleGuildTest, TheWarsSidesAreAtEachHandOfTheMiddle)
     const auto shortNames = [](GuildScene& scene)
     {
         Tests::TheWarAsTheRedTeam(scene);
+        Tests::PutGuildText(scene.Guild().table[5].guildName, "iii");
         Tests::PutGuildText(scene.Guild().rival, "iii");
     };
     const auto expectTheSides = [this](Core::PixelSize screen, void (*setUp)(GuildScene&))
@@ -533,6 +534,33 @@ TEST_F(ExampleGuildTest, TheWarsSidesAreAtEachHandOfTheMiddle)
         // The game has one score for both: with a match, its two guilds.
         expectTheSides(screen, Tests::TheWarAndTheSecondScore);
     }
+}
+
+// A rival that the client has no guild of yet has its name and its points, and nobody else's mark (Q-C1285).
+TEST_F(ExampleGuildTest, AnUnknownRivalHasNoMark)
+{
+    Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    static_cast<void>(Draw(windows, Tests::TheWarWithAnUnknownRival, GuildPiece::War));
+    const Render::CanvasTransform top = Tests::CanvasFor(FullHdScreen, Render::Canvas::HudTop);
+    const DrawnWindow drawn =
+        ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
+                    Render::FirstGuiImageTextureSlot.value);
+    const WarScore score = WarScoreOf(drawn);
+    ASSERT_EQ(score.marks.size(), 1u);
+    EXPECT_LT(score.marks[0].right, Middle);
+    ASSERT_EQ(score.texts.size(), 5u);
+    // At the other hand of the middle, as far as the own mark, the rival's dark square is empty: nothing is drawn on
+    // it.
+    const Box& own = score.marks[0];
+    const float x = 2.0f * Middle - MiddleOf(own).x;
+    const Box point{.left = x, .top = MiddleOf(own).y, .right = x, .bottom = MiddleOf(own).y};
+    const auto over = [&point](const Box& box) { return IsInside(point, box, 0.0f); };
+    const auto dark = std::ranges::find_if(score.edges, over);
+    ASSERT_NE(dark, score.edges.end());
+    EXPECT_GT(dark->Width(), own.Width());
+    EXPECT_EQ(std::ranges::count_if(score.edges, over), 1);
+    EXPECT_EQ(std::ranges::count_if(score.texts, over), 0);
 }
 
 // It takes the duel's place, at the screen's top, unless there is one: then it is right under it.

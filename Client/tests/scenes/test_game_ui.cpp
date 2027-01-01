@@ -398,10 +398,10 @@ TEST(GameUiTest, TheUnownedClickLeavesAnOpenDialogField)
     }
 }
 
-// 0x435bd0, only in the 34: with the Crywolf results (0x723bf9 at 1), the click on the button (300, 354) × (300, 330),
-// without the edges, leaves 0x723bdc at 5, and any click stays off (the button down and the edge). In Lorencia and in
-// Devias the step does nothing and the results do not close (Q-C1342). The same with the contract window.
-TEST(GameUiTest, TheCrywolfResultsTakeEveryClickOnlyInCrywolf)
+// 0x435bd0: with the Crywolf results (0x723bf9 at 1), the click on the button (300, 354) × (300, 330), without the
+// edges, leaves 0x723bdc at 5, and any click stays off (the button down and the edge). On every map, because the
+// results follow the character out of the 34 (Q-C1342, fixed). The contract window, only in the 34.
+TEST(GameUiTest, TheCrywolfResultsTakeEveryClickOnEveryMap)
 {
     constexpr std::int32_t CrywolfMap = 34;
     for (const std::int32_t map : {0, 2, CrywolfMap})
@@ -420,13 +420,9 @@ TEST(GameUiTest, TheCrywolfResultsTakeEveryClickOnlyInCrywolf)
             tested.world.Crywolf().ui.byte723bf9 = 1;
             tested.Click();
             ASSERT_TRUE(tested.Step(x, y).HasValue());
-            const bool crywolf = map == CrywolfMap;
-            EXPECT_EQ(tested.world.Crywolf().ui.dwords723bdc[0], crywolf && pushed ? 5 : 0);
-            if (crywolf)
-            {
-                EXPECT_FALSE(tested.world.Mouse().leftHeld);
-                EXPECT_FALSE(tested.world.Mouse().pendingClick);
-            }
+            EXPECT_EQ(tested.world.Crywolf().ui.dwords723bdc[0], pushed ? 5 : 0);
+            EXPECT_FALSE(tested.world.Mouse().leftHeld);
+            EXPECT_FALSE(tested.world.Mouse().pendingClick);
             EXPECT_EQ(tested.world.Crywolf().ui.byte723bf9, 1);
         }
     }
@@ -1825,23 +1821,23 @@ TEST(GameUiTest, F5IsReadOnlyWithTheKeyboardInTheGame)
     EXPECT_EQ(tested.Ui().keyLatches[0x74], 1);
 }
 
-// Q-C573: in CL8's game there are no old windows, and the first F6 leaves 0x490490 without F6 forever; it does not
-// hide a box opened later either.
-TEST(GameUiTest, TheFirstF6LeavesF6Stuck)
+// An F6 with no old window in the game hides nothing, and the next one hides a box opened later (Q-C573, fixed).
+TEST(GameUiTest, AnF6WithNoWindowsLeavesTheNextOneWorking)
 {
     SteppingUi tested;
     const CrtRandom expected = Advanced(tested.random, BaseStepRandoms);
     Press(tested.input, Key::F6);
     ASSERT_TRUE(tested.Step(320, 100).HasValue());
     EXPECT_EQ(tested.random.State(), expected.State());
-    EXPECT_EQ(tested.world.OldWindows().hiddenByF6, 1);
+    EXPECT_EQ(tested.world.OldWindows().hiddenByF6, 0);
     Release(tested.input, Key::F6);
     ASSERT_TRUE(tested.Step(320, 100).HasValue());
 
     const std::int32_t box = OpenABox(tested.world, 300, 0);
     Press(tested.input, Key::F6);
     ASSERT_TRUE(tested.Step(320, 100).HasValue());
-    EXPECT_EQ(tested.world.OldWindows().windows.at(box).base.state, Client::Ui::ShownWindow);
+    EXPECT_EQ(tested.world.OldWindows().windows.at(box).base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(tested.world.OldWindows().hiddenByF6, 1);
     EXPECT_EQ(tested.Ui().keyLatches[0x75], 1);
 }
 

@@ -100,7 +100,10 @@ Result EmitWhenFading(MonsterBodyFrame& frame, std::uint32_t address)
         return {};
     if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
             *found, model.object.transform.scale, MeshesOnTheCpu(model), {.type = FadingParticles},
-            {.particles = frame.particles, .worldClock = frame.worldClock}, frame.random);
+            {.particles = frame.particles,
+             .worldClock = frame.worldClock,
+             .soundRequest = [&frame](Audio::SoundId sound) { RequestBodySound(frame, sound); }},
+            frame.random);
         !emitted.HasValue())
         return Core::Unexpected(std::format("{:#x}: {}", address, emitted.Error()));
     return {};

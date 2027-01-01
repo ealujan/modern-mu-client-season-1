@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -31,10 +32,15 @@ public:
     // and wrap. Outside it the history stays. It does not update the waves or add lights. The limits keep the integer
     // preconditions of Terrain::CopyTerrainLightWindow.
     void Update(const Terrain::TerrainLighting& base);
+    // MuRet's (07, Q-C1851): copies the base into the cells of the published window that the last Update did not cover.
+    // The original draws them as they were, black after a teleport or a map change, until the next step.
+    void LightTheEnteringCells(const Terrain::TerrainLighting& base);
 
 private:
     std::unique_ptr<Terrain::TerrainLighting> m_lighting;
     Terrain::TerrainRange m_range{};
+    // The window the last Update copied; without one, no cell has its light yet.
+    std::optional<Terrain::TerrainRange> m_litRange;
 };
 
 // 0x5f9780(x, y, color, radius, 0x7b4ccc4) on the durable dynamic light. Without a destination, or with a center that

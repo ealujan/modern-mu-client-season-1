@@ -7,13 +7,17 @@
 #include "support/ExpectedError.h"
 #include "support/MinimumSize.h"
 #include "support/Packets.h"
+#include "support/SameBytes.h"
 #include "support/ViewportPackets.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <string_view>
 #include <vector>
 
 namespace
@@ -26,6 +30,8 @@ using Client::Protocol::Actors::ReadMonsters;
 using Client::Protocol::Actors::ReadObjects;
 using Client::Protocol::Actors::ReadPlayers;
 using Client::Protocol::Actors::ReadPosition;
+using Client::Protocol::Actors::ReadShortPlayers;
+using Client::Protocol::Actors::ReadShortTransformed;
 using Client::Protocol::Actors::ReadSummons;
 using Client::Protocol::Actors::ReadTransformed;
 using Client::Tests::Bytes;
@@ -91,6 +97,56 @@ TEST(ViewportTest, PlayersNeedTheLastByteTheHandlerReads)
     EXPECT_EQ(ErrorOf(ReadPlayers(PacketOf(Bytes({0xc1, 5, 0x12, 0, 0})))), ProtocolError::WrongPacket);
 }
 
+// The GameServer 0.97's record, 32 bytes (PMSG_VIEWPORTCREATE): the class and ten bytes of equipment, the effects in
+// two bytes at +0x10, the name at +0x12 and the target and the direction from +0x1c. Here an elf with a bow of group 4
+// in the left hand, a sword of group 0 in the right one, a pad helm and no more clothes, wings or pet.
+TEST(ViewportTest, TheShortPlayersOfTheOlderServerComeOutWithTheClientsEquipment)
+{
+    auto bytes = Bytes({0xc2, 0,    5 + 32, 0x12, 1,    0x92, 0x34, 130,  125, 0x50, 0x03, 0x84,
+                        0x2f, 0xff, 0xff,   0x12, 0x34, 0x56, 0x78, 0x06, 0,   0x10, 0x00});
+    for (const char letter : std::string_view("Hornero"))
+        bytes.push_back(std::byte{static_cast<std::uint8_t>(letter)});
+    for (const int last : {0, 0, 0, 131, 126, 0x53, 0})
+        bytes.push_back(std::byte{static_cast<std::uint8_t>(last)});
+    bytes.resize(5 + 32);
+    const auto read = ReadShortPlayers(PacketOf(bytes));
+    ASSERT_TRUE(read.HasValue());
+    ASSERT_EQ(read.Value().records.size(), 1u);
+    const auto& record = read.Value().records[0];
+    EXPECT_EQ(record.key, 0x1234);
+    EXPECT_TRUE(record.isNew);
+    EXPECT_EQ(record.x, 130);
+    EXPECT_EQ(record.y, 125);
+    EXPECT_EQ(record.classAndState, 0x50);
+    // The four parts that are missing take the client's own empty index (0x1ff) and the hands the group in their
+    // nibble.
+    EXPECT_TRUE(Client::Tests::SameBytes(record.equipment, Bytes({0x03, 0x04, 0x2f, 0xff, 0xff, 0x12, 0x34, 0x56, 0x78,
+                                                                  0x06, 0, 0x00, 0x80, 0xff, 0xff, 0, 0})));
+    EXPECT_EQ(record.effects, 0x10u);
+    EXPECT_EQ(std::to_integer<char>(record.name[0]), 'H');
+    EXPECT_EQ(std::to_integer<char>(record.name[7]), '\0');
+    EXPECT_EQ(record.targetX, 131);
+    EXPECT_EQ(record.targetY, 126);
+    EXPECT_EQ(record.directionAndPk, 0x53);
+    EXPECT_EQ(read.Value().packet.size(), bytes.size());
+    bytes.pop_back();
+    bytes[2] = std::byte{static_cast<std::uint8_t>(bytes.size())};
+    EXPECT_EQ(ErrorOf(ReadShortPlayers(PacketOf(bytes))), ProtocolError::WrongPacket);
+}
+
+// Empty hands are 0xff in the 0.97 and 0xfff in the client.
+TEST(ViewportTest, TheShortPlayersEmptyHandsStayEmpty)
+{
+    auto bytes = Bytes(
+        {0xc2, 0, 5 + 32, 0x12, 1, 0x00, 0x34, 130, 125, 0x20, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0xf8, 0x00});
+    bytes.resize(5 + 32);
+    const auto read = ReadShortPlayers(PacketOf(bytes));
+    ASSERT_TRUE(read.HasValue());
+    EXPECT_TRUE(Client::Tests::SameBytes(
+        read.Value().records.at(0).equipment,
+        Bytes({0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0xf8, 0, 0, 0xf0, 0xff, 0xff, 0xff, 0, 0})));
+}
+
 TEST(ViewportTest, AnEmptyPlayersPacketHasNoRecords)
 {
     const auto read = ReadPlayers(PacketOf(Bytes({0xc2, 0, 5, 0x12, 0})));
@@ -134,6 +190,69 @@ TEST(ViewportTest, TransformedReadsTheTypeAndTheShortRecord)
     EXPECT_EQ(record.targetX, 71);
     EXPECT_EQ(record.targetY, 81);
     EXPECT_EQ(record.directionAndPk, 0x31);
+}
+
+// The GameServer 0.97's record of 22 bytes (PMSG_VIEWPORTCREATE_CHANGE): the effects at +6, the name at +8, the target
+// and the direction from +0x12. The type comes in one byte, and only the first record's goes to its place by the DLL.
+TEST(ViewportTest, TheShortTransformedOfTheOlderServerIsRead)
+{
+    auto bytes = Bytes({0xc2, 0, 5 + 2 * 22, 0x45, 2});
+    const auto put = [&bytes](std::vector<std::byte> head, std::string_view name, std::vector<std::byte> tail)
+    {
+        head.resize(8);
+        std::ranges::transform(name, std::back_inserter(head),
+                               [](char letter) { return std::byte{static_cast<std::uint8_t>(letter)}; });
+        head.resize(18);
+        tail.resize(4);
+        bytes.insert(bytes.end(), head.begin(), head.end());
+        bytes.insert(bytes.end(), tail.begin(), tail.end());
+    };
+    put(Bytes({0x84, 0x56, 70, 80, 0, 2, 0x20, 0}), "Tatu", Bytes({71, 81, 0x31}));
+    put(Bytes({0x04, 0x57, 72, 82, 7, 0, 0x10, 0}), "Carpincho1", Bytes({73, 83, 0x42}));
+    const auto read = ReadShortTransformed(PacketOf(bytes));
+    ASSERT_TRUE(read.HasValue());
+    ASSERT_EQ(read.Value().records.size(), 2u);
+    const auto& first = read.Value().records[0];
+    EXPECT_EQ(first.key, 0x0456);
+    EXPECT_TRUE(first.isNew);
+    EXPECT_EQ(first.x, 70);
+    EXPECT_EQ(first.y, 80);
+    EXPECT_EQ(first.type, 2);
+    EXPECT_EQ(first.effects, 0x20u);
+    EXPECT_EQ(std::to_integer<char>(first.name[0]), 'T');
+    EXPECT_EQ(std::to_integer<char>(first.name[4]), '\0');
+    EXPECT_EQ(first.targetX, 71);
+    EXPECT_EQ(first.targetY, 81);
+    EXPECT_EQ(first.directionAndPk, 0x31);
+    const auto& second = read.Value().records[1];
+    EXPECT_EQ(second.type, 7);
+    EXPECT_EQ(std::to_integer<char>(second.name[9]), '1');
+    EXPECT_EQ(second.targetX, 73);
+    EXPECT_EQ(second.directionAndPk, 0x42);
+}
+
+// What XP's wire showed (14-transformacion-en-vmxp.md): the client's own record without its end. It stays in its cell.
+TEST(ViewportTest, TheTransformedCutAfterItsNameStaysInItsCell)
+{
+    const std::array<Client::Tests::TransformedRecordBytes, 1> records{
+        {{.key = 7, .x = 70, .y = 80, .type = 2, .effects = 0x20, .name = "Probe"}}};
+    const auto packet = Client::Tests::TransformedPacket(records);
+    std::vector<std::byte> bytes(packet.Bytes().begin(), packet.Bytes().end());
+    bytes.resize(5 + 22);
+    bytes[2] = std::byte{static_cast<std::uint8_t>(bytes.size())};
+    const auto read = ReadShortTransformed(PacketOf(bytes));
+    ASSERT_TRUE(read.HasValue());
+    ASSERT_EQ(read.Value().records.size(), 1u);
+    const auto& record = read.Value().records[0];
+    EXPECT_EQ(record.type, 2);
+    EXPECT_EQ(record.effects, 0x20u);
+    EXPECT_EQ(std::to_integer<char>(record.name[4]), 'e');
+    EXPECT_EQ(record.targetX, 70);
+    EXPECT_EQ(record.targetY, 80);
+    EXPECT_EQ(record.directionAndPk, 0);
+    bytes.pop_back();
+    bytes[2] = std::byte{static_cast<std::uint8_t>(bytes.size())};
+    EXPECT_EQ(ErrorOf(ReadShortTransformed(PacketOf(bytes))), ProtocolError::WrongPacket);
 }
 
 // ADR0017: the 45 observed on XP has 22-byte records; the ASM reads target and direction up to 24.

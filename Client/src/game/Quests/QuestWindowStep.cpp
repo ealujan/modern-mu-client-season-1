@@ -1,4 +1,5 @@
 #include "Quests/QuestWindow.h"
+#include "Quests/QuestAnswers.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -14,6 +15,7 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Crt/CrtRandom.h"
@@ -29,12 +31,6 @@ namespace Client::Quests
 {
 namespace
 {
-// 0x419bf7..0x419c3a: the answers.
-constexpr std::int32_t AnswersTop = 0x42;
-constexpr std::int32_t AnswersTopWithoutTheQuest = 0xfa;
-// 0x419c62..0x419c71: no more than 0x6a from x = 0x236 (Q-C871).
-constexpr std::int32_t AnswersCenterX = 0x236;
-constexpr std::int32_t AnswersHalfWidth = 0x6a;
 // 0x41b1d5..0x41b22e: the three tabs; their tops, as the finish button's, are absolute in the original, where y is
 // always 0; here from the corner, as Kernel/WindowLayouts.h says (Q-C872).
 constexpr std::int32_t TabCount = 3;
@@ -58,12 +54,6 @@ Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& con
     return {};
 }
 
-// The window's box: that of the corner the step chose.
-const Kernel::LayoutBox& WindowOf(const QuestState& quest)
-{
-    return quest.x == quest.layout.beside.left ? quest.layout.beside : quest.layout.alone;
-}
-
 // 0x419900: the window at 0 and the C1 03 31 in the clear, without sound or rand().
 Core::Expected<void, std::string> CloseTheQuestWindow(const Ui::GameUiContext& context, std::string_view where)
 {
@@ -84,17 +74,6 @@ DialogRecordOf(const Tables::DialogTable& table, std::int32_t index, std::int32_
                                             where, answer, index));
     }
     return &table[static_cast<std::size_t>(index)];
-}
-
-// 0x419bf7..0x419c22: ((7 − (answers + lines)) · 0x12) / 2 + lines · 0x12 + 0x42, the signed division.
-std::int32_t AnswersTopOf(const Ui::GameUiContext& context, const QuestState& quest, const Ui::DialogBoxState& box)
-{
-    const std::int32_t top =
-        ((static_cast<std::int32_t>(Ui::DialogRowCount) - (box.answerCount + box.lineCount)) * Ui::DialogLineStep) / 2 +
-        box.lineCount * Ui::DialogLineStep + AnswersTop;
-    if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
-        return AnswersTopWithoutTheQuest;
-    return top;
 }
 
 // Whether the answer's conditions failed, which keeps its next dialog from showing.
@@ -146,25 +125,15 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
 {
     Ui::DialogBoxState& box = context.world.DialogBox();
     Kernel::MouseState& mouse = context.world.Mouse();
-    const std::int32_t answers = box.answerCount;
-    const std::int32_t top = AnswersTopOf(context, quest, box);
-    // 0x419c3f..0x419c7e: leaves with nothing.
-    if (context.mouseY < 0)
+    const bool dialogOpen = context.world.Panels().delegated.quest == QuestDialogWindow;
+    const auto answer = QuestAnswerUnderTheMouse(quest, box, QuestAnswersTop(quest, box, dialogOpen),
+                                                 Ui::Point{context.mouseX, context.mouseY});
+    if (!answer || !mouse.pendingClick)
         return {};
-    const std::int32_t offset = context.mouseY - top;
-    if (offset >= answers * Ui::DialogLineStep)
-        return {};
-    const std::int64_t distance = static_cast<std::int64_t>(AnswersCenterX) - context.mouseX;
-    if ((distance < 0 ? -distance : distance) > AnswersHalfWidth)
-        return {};
-    if (!mouse.pendingClick)
-        return {};
-    // 0x419c84..0x419cb7: spends the click before looking at the row, which leaves only if it is negative (Q-C870).
+    const std::int32_t row = *answer;
+    // 0x419c84..0x419cb7.
     Kernel::SpendTheClick(mouse);
     Kernel::HoldTheWalk(mouse);
-    const std::int32_t row = offset / Ui::DialogLineStep;
-    if (row < 0)
-        return {};
     // 0x419cbd..0x419cc7: the answer's action, [0x6d5e28] · 0x100 + row dwords from 0x7688c18.
     const auto record = DialogRecordOf(tables.dialogs, box.dialogIndex, row, "0x419cc7");
     if (!record.HasValue())
@@ -190,7 +159,7 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
                                                      const Tables::TablesState& tables)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    const Kernel::LayoutBox& window = WindowOf(quest);
+    const Kernel::LayoutBox& window = QuestWindowBox(quest);
     if (Ui::MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     if (auto answered = StepTheQuestAnswers(context, quest, tables); !answered.HasValue())
@@ -223,7 +192,7 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
                                                    QuestState& quest)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    const Kernel::LayoutBox& window = WindowOf(quest);
+    const Kernel::LayoutBox& window = QuestWindowBox(quest);
     if (Ui::MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     for (std::int32_t tab = 0; tab < TabCount; ++tab)
