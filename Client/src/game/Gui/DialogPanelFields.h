@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiModel.h"
 #include "Gui/OldWindowFields.h"
@@ -82,25 +83,17 @@ struct PanelDialogFields
 };
 
 // The model "panels": the fields of a panels' Ui::DialogView (contracts.md).
-class GAME_API PanelDialogModel
+class GAME_API PanelDialogModel : public FieldsModel
 {
 public:
     PanelDialogModel();
-    // The model keeps pointers to its own variables.
-    PanelDialogModel(const PanelDialogModel&) = delete;
-    PanelDialogModel& operator=(const PanelDialogModel&) = delete;
-    PanelDialogModel(PanelDialogModel&&) = delete;
-    PanelDialogModel& operator=(PanelDialogModel&&) = delete;
-    ~PanelDialogModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Ui::DialogView& view);
 
 private:
     template <typename Visit> void EachField(const PanelDialogFields& view, Visit& visit);
 
-    Gui::GuiModel m_model{std::string(PanelDialogModelName)};
     // What the document shows.
     PanelDialogFields m_shown;
     std::vector<Gui::GuiRecord> m_frame;

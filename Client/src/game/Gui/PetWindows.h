@@ -2,13 +2,13 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Pets/PetView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
@@ -82,56 +82,36 @@ struct PetFields
 // The model "pet": each field of a Pets::PetView under its name, a help as <name>Shown and <name>Text, content as a
 // word, lines as records (text, top, lacking) and commands as records (text, top,
 // lacking). Its zones are the window's places the game asks about (contracts.md).
-class GAME_API PetModel
+class GAME_API PetModel : public FieldsModel
 {
 public:
     PetModel();
-    // The model keeps pointers to its own variables.
-    PetModel(const PetModel&) = delete;
-    PetModel& operator=(const PetModel&) = delete;
-    PetModel(PetModel&&) = delete;
-    PetModel& operator=(PetModel&&) = delete;
-    ~PetModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(const Pets::PetView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(PetModelName)};
     // What the documents show, and the records their lists read.
     PetFields m_shown;
     std::vector<Gui::GuiRecord> m_lines;
     std::vector<Gui::GuiRecord> m_commands;
 };
 
-class GAME_API PetWindows
+class GAME_API PetWindows : public LayeredDocuments<PetModel, Pets::PetLayer>
 {
 public:
     // The skin's two documents (season1's where it lacks one) bound to a model "pet". `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<PetWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~PetWindows();
-    PetWindows(const PetWindows&) = delete;
-    PetWindows& operator=(const PetWindows&) = delete;
-    PetWindows(PetWindows&&) = delete;
-    PetWindows& operator=(PetWindows&&) = delete;
 
     // The view's fields (Changed for what differs), the layer's document laid out on `canvas` and updated. For Window,
     // the layout from its zones (the original's box for one it lacks or hides), whole units by truncation; none
     // without `mascota`, and always none for Raven.
     [[nodiscard]] std::optional<Kernel::PetLayout> Show(Pets::PetLayer layer, const Pets::PetView& view,
                                                         const Render::CanvasTransform& canvas);
-    // The layer's document, as last shown, into `list`.
-    void Draw(Pets::PetLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    PetWindows();
+    PetWindows() = default;
 
     [[nodiscard]] std::optional<Kernel::PetLayout> LayoutNow() const;
-
-    // Before the layers, which read it.
-    PetModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
 };
 } // namespace Client::GameGui

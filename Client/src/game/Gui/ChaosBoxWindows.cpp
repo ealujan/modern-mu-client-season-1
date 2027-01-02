@@ -2,20 +2,17 @@
 
 #include "ChaosMix/ChaosBoxView.h"
 #include "Core/Expected.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -88,18 +85,13 @@ ChaosBoxFields FieldsOf(const ChaosMix::ChaosBoxView& view)
 }
 } // namespace
 
-ChaosBoxModel::ChaosBoxModel()
+ChaosBoxModel::ChaosBoxModel() : FieldsModel(ChaosBoxModelName)
 {
     FieldBinder bind(m_model);
     const ChaosBoxRecords records{.cells = {.shown = m_shown.cells, .records = m_cells, .each = {}},
                                   .warnings = {.shown = m_shown.warnings, .records = m_warnings, .each = {}}};
     EachChaosBoxField(m_shown, m_shown, records, bind);
     NameWindowZones(m_model, ChaosBoxZones);
-}
-
-Gui::GuiModel& ChaosBoxModel::Model()
-{
-    return m_model;
 }
 
 void ChaosBoxModel::Fill(const ChaosMix::ChaosBoxView& view)
@@ -112,29 +104,13 @@ void ChaosBoxModel::Fill(const ChaosMix::ChaosBoxView& view)
 
 Core::Expected<std::unique_ptr<ChaosBoxWindows>, std::string> ChaosBoxWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<ChaosBoxWindows> windows(new ChaosBoxWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), ChaosBoxDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<ChaosBoxWindows>(new ChaosBoxWindows()), host, ChaosBoxDocuments);
 }
-
-ChaosBoxWindows::ChaosBoxWindows() = default;
-
-ChaosBoxWindows::~ChaosBoxWindows() = default;
 
 Kernel::ChaosBoxLayout ChaosBoxWindows::Show(const ChaosMix::ChaosBoxView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
-    Kernel::ChaosBoxLayout layout;
-    ReadWindowZones(*m_layers, ChaosBoxZones, layout);
-    return layout;
+    Lay(view, canvas);
+    return LayoutOf(*m_layers, ChaosBoxZones);
 }
 
-void ChaosBoxWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

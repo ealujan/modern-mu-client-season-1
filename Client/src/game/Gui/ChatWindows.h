@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
@@ -123,23 +124,15 @@ struct ChatInputFields
 // The model "chatLog": each field of a Chat::ChatLogView under its name (buttons[i] is button<i>, help is helpShown and
 // help). The frame's sides and the rows are lists of records (side.index; row.top, row.name...). Its zones are the
 // boxes the log's step asks about (contracts.md).
-class GAME_API ChatLogModel
+class GAME_API ChatLogModel : public FieldsModel
 {
 public:
     ChatLogModel();
-    // The model keeps pointers to its own variables.
-    ChatLogModel(const ChatLogModel&) = delete;
-    ChatLogModel& operator=(const ChatLogModel&) = delete;
-    ChatLogModel(ChatLogModel&&) = delete;
-    ChatLogModel& operator=(ChatLogModel&&) = delete;
-    ~ChatLogModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Chat::ChatLogView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(ChatLogModelName)};
     // What the document shows.
     ChatLogFields m_shown;
     std::vector<Gui::GuiRecord> m_sides;
@@ -148,21 +141,14 @@ private:
 
 // The model "chatInput": each field of a Chat::ChatInputView under its name (message.text is messageText), the places'
 // names a list of records (name.top, name.name).
-class GAME_API ChatInputModel
+class GAME_API ChatInputModel : public FieldsModel
 {
 public:
     ChatInputModel();
-    ChatInputModel(const ChatInputModel&) = delete;
-    ChatInputModel& operator=(const ChatInputModel&) = delete;
-    ChatInputModel(ChatInputModel&&) = delete;
-    ChatInputModel& operator=(ChatInputModel&&) = delete;
-    ~ChatInputModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     void Fill(const Chat::ChatInputView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(ChatInputModelName)};
     ChatInputFields m_shown;
     std::vector<Gui::GuiRecord> m_names;
 };
@@ -172,12 +158,6 @@ class GAME_API ChatWindows
 public:
     // The skin's two chat documents (season1's where it lacks one) bound to their models. `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<ChatWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~ChatWindows();
-    ChatWindows(const ChatWindows&) = delete;
-    ChatWindows& operator=(const ChatWindows&) = delete;
-    ChatWindows(ChatWindows&&) = delete;
-    ChatWindows& operator=(ChatWindows&&) = delete;
 
     // The layer's fields from `views` laid out on `canvas`, and where its document puts what the game tests: the log's
     // boxes, each from the edge it hangs from (the original's for a zone it lacks), or the two EDITs' rectangles. The
@@ -195,7 +175,7 @@ public:
                                                      int index = -1) const;
 
 private:
-    ChatWindows();
+    ChatWindows() = default;
 
     void PlaceTheLog(const Chat::ChatLogView& view, Kernel::ChatLogLayout& layout) const;
 

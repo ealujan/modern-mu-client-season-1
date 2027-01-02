@@ -2,12 +2,12 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Warehouse/KeypadView.h"
 
 #include <array>
@@ -58,51 +58,31 @@ struct KeypadFields
 
 // The model "keypad": each field of a Warehouse::KeypadView under its name; the keys are records (key.digit,
 // key.look). Its zones are key, ok and cancel.
-class GAME_API KeypadModel
+class GAME_API KeypadModel : public FieldsModel
 {
 public:
     KeypadModel();
-    // The model keeps pointers to its own variables.
-    KeypadModel(const KeypadModel&) = delete;
-    KeypadModel& operator=(const KeypadModel&) = delete;
-    KeypadModel(KeypadModel&&) = delete;
-    KeypadModel& operator=(KeypadModel&&) = delete;
-    ~KeypadModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Warehouse::KeypadView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(KeypadModelName)};
     // What the document shows.
     KeypadFields m_shown;
     std::vector<Gui::GuiRecord> m_keys;
 };
 
-class GAME_API KeypadWindows
+class GAME_API KeypadWindows : public OneDocument<KeypadModel>
 {
 public:
     // The skin's document (DocumentLayers::Open) bound to one model "keypad". `host` outlives it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<KeypadWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes it.
-    ~KeypadWindows();
-    KeypadWindows(const KeypadWindows&) = delete;
-    KeypadWindows& operator=(const KeypadWindows&) = delete;
-    KeypadWindows(KeypadWindows&&) = delete;
-    KeypadWindows& operator=(KeypadWindows&&) = delete;
 
     // `view` shown and laid out on `canvas`, and the places its zones give; the original's box for a zone the document
     // lacks or hides.
     [[nodiscard]] Kernel::KeypadLayout Show(const Warehouse::KeypadView& view, const Render::CanvasTransform& canvas);
-    // The keypad, as last shown, into `list`.
-    void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    KeypadWindows();
-
-    // Before the layers, which read it.
-    KeypadModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    KeypadWindows() = default;
 };
 } // namespace Client::GameGui

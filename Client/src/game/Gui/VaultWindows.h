@@ -2,14 +2,14 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/HelpView.h"
 
 #include <array>
@@ -56,51 +56,31 @@ struct VaultFields
 // The model "vault": each field of an Npc::VaultView under its name, a button's joined in camel case (deposit.pressed
 // is depositPressed, deposit.help.shown is depositHelpShown). Marks and the zen's kind are words (KindOf); cells are
 // records (item.filled, item.mark). Its zones are window, grid, deposit, withdraw and lock.
-class GAME_API VaultModel
+class GAME_API VaultModel : public FieldsModel
 {
 public:
     VaultModel();
-    // The model keeps pointers to its own variables.
-    VaultModel(const VaultModel&) = delete;
-    VaultModel& operator=(const VaultModel&) = delete;
-    VaultModel(VaultModel&&) = delete;
-    VaultModel& operator=(VaultModel&&) = delete;
-    ~VaultModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Npc::VaultView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(VaultModelName)};
     // What the document shows.
     VaultFields m_shown;
     std::vector<Gui::GuiRecord> m_cells;
 };
 
-class GAME_API VaultWindows
+class GAME_API VaultWindows : public OneDocument<VaultModel>
 {
 public:
     // The skin's document (DocumentLayers::Open) bound to one model "vault". `host` outlives it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<VaultWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes it.
-    ~VaultWindows();
-    VaultWindows(const VaultWindows&) = delete;
-    VaultWindows& operator=(const VaultWindows&) = delete;
-    VaultWindows(VaultWindows&&) = delete;
-    VaultWindows& operator=(VaultWindows&&) = delete;
 
     // `view` shown and laid out on `canvas`, and the places its zones give: the window where it stands, the others
     // from its corner, and the original's box for a zone the document lacks or hides.
     [[nodiscard]] Kernel::VaultLayout Show(const Npc::VaultView& view, const Render::CanvasTransform& canvas);
-    // The window, as last shown, into `list`.
-    void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    VaultWindows();
-
-    // Before the layers, which read it.
-    VaultModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    VaultWindows() = default;
 };
 } // namespace Client::GameGui

@@ -2,30 +2,25 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
-#include "Gui/ZoneBoxes.h"
 #include "Hud/BarView.h"
 #include "Hud/ExperienceNews.h"
 #include "Hud/GaugeMotion.h"
 #include "Hud/SkillMotion.h"
-#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
-#include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace Client::GameGui
@@ -268,13 +263,9 @@ template <typename Visit> void EachField(BarLayer layer, BarView& shown, const B
 
 constexpr std::array<BarLayer, 4> Layers{BarLayer::Fondo, BarLayer::Medidores, BarLayer::Barra, BarLayer::Frente};
 
-std::size_t IndexOf(BarLayer layer)
-{
-    return static_cast<std::size_t>(layer);
-}
 } // namespace
 
-BarModel::BarModel()
+BarModel::BarModel() : FieldsModel(BarModelName)
 {
     FieldBinder bind(m_model);
     for (const BarLayer layer : Layers)
@@ -288,11 +279,6 @@ BarModel::BarModel()
     EachSkillMotionField(m_shownSkills, m_shownSkills, list, ravens, bind);
     for (const std::string_view zone : BarZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& BarModel::Model()
-{
-    return m_model;
 }
 
 void BarModel::Fill(BarLayer layer, const BarView& view, std::span<const SkillPlace> places)
@@ -321,17 +307,8 @@ void BarModel::Fill(BarLayer layer, const BarView& view, std::span<const SkillPl
 
 Core::Expected<std::unique_ptr<BarWindows>, std::string> BarWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<BarWindows> windows(new BarWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), BarDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<BarWindows>(new BarWindows()), host, BarDocuments);
 }
-
-BarWindows::BarWindows() = default;
-
-BarWindows::~BarWindows() = default;
 
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
@@ -372,19 +349,9 @@ void BarWindows::Place(const Render::CanvasTransform& canvas)
     m_layers->Place(canvas);
 }
 
-void BarWindows::Draw(BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(IndexOf(layer), canvas, list);
-}
-
 bool BarWindows::InZone(std::string_view zone, int index) const
 {
     return m_layers->InZone(zone, index);
-}
-
-Kernel::LayoutBox WholeUnitsBox(const Gui::GuiBox& box, std::int32_t cornerX, std::int32_t cornerY)
-{
-    return LayoutBoxOf(box, cornerX, cornerY);
 }
 
 std::optional<Gui::GuiBox> BarWindows::ZoneBox(std::string_view zone, int index) const

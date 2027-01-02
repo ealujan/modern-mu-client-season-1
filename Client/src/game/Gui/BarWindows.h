@@ -2,20 +2,18 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Hud/BarView.h"
 #include "Hud/ExperienceNews.h"
 #include "Hud/GaugeMotion.h"
 #include "Hud/SkillMotion.h"
-#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>
@@ -74,11 +72,6 @@ inline constexpr std::string_view BarContractNotes =
     "- The tooltip of the hero's skill hangs from the zone `skillHelp`, for a document whose list opens over the\n"
     "  zone `skill`; without it, from `skill`. It takes no mouse.";
 
-// A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
-// (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.
-[[nodiscard]] GAME_API Kernel::LayoutBox WholeUnitsBox(const Gui::GuiBox& box, std::int32_t cornerX = 0,
-                                                       std::int32_t cornerY = 0);
-
 // The model "bar": each field of a Hud::BarView under its name, a member's member joined in camel case
 // (life.help.shown is lifeHelpShown, skill.art is skillArt) and quickSlotCounts[i] as quickSlotCount<i>. Its floats
 // reach quads and are exact (GuiModel::BindExact). skillList and ravenOrders are lists of records whose items carry a
@@ -87,24 +80,16 @@ inline constexpr std::string_view BarContractNotes =
 // are the model's own: what it sees happen from a view to the next (Hud/ExperienceNews.h, Hud/GaugeMotion.h,
 // Hud/SkillMotion.h). Its zones are the bar's places the game asks about
 // (contracts.md).
-class GAME_API BarModel
+class GAME_API BarModel : public FieldsModel
 {
 public:
     BarModel();
-    // The model keeps pointers to its own variables.
-    BarModel(const BarModel&) = delete;
-    BarModel& operator=(const BarModel&) = delete;
-    BarModel(BarModel&&) = delete;
-    BarModel& operator=(BarModel&&) = delete;
-    ~BarModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `view`, each that differs from what the documents show marked Changed. `places` are where
     // the documents have the skills of its open list (Frente).
     void Fill(Hud::BarLayer layer, const Hud::BarView& view, std::span<const Hud::SkillPlace> places = {});
 
 private:
-    Gui::GuiModel m_model{std::string(BarModelName)};
     // What the documents show.
     Hud::BarView m_shown;
     // What they have seen since the bar opened, which is when the hero enters the world.
@@ -122,17 +107,11 @@ private:
     std::vector<Gui::GuiRecord> m_ravenOrders;
 };
 
-class GAME_API BarWindows
+class GAME_API BarWindows : public LayeredDocuments<BarModel, Hud::BarLayer>
 {
 public:
     // The bar's four documents bound to one model "bar", of one skin (DocumentLayers::Open). `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<BarWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~BarWindows();
-    BarWindows(const BarWindows&) = delete;
-    BarWindows& operator=(const BarWindows&) = delete;
-    BarWindows(BarWindows&&) = delete;
-    BarWindows& operator=(BarWindows&&) = delete;
 
     // The layer's fields from `view` (Changed for what differs), the four windows laid out on `canvas` (Place) and the
     // layer's updated (GuiHost::Update(window)): its zones answer from now on. Where that moves the zones of the open
@@ -141,8 +120,6 @@ public:
     // Each of the four not on `canvas` laid out there (GuiHost::Place), with what it last showed: their zones answer
     // there from now on.
     void Place(const Render::CanvasTransform& canvas);
-    // The layer's window, as last shown, into `list`.
-    void Draw(Hud::BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Whether the mouse is in that zone of any of the four (`index` -1 for a zone that is not one of a list, or for any
     // of its items).
     [[nodiscard]] bool InZone(std::string_view zone, int index = -1) const;
@@ -151,12 +128,8 @@ public:
     [[nodiscard]] std::optional<Gui::GuiBox> ZoneBox(std::string_view zone, int index = -1) const;
 
 private:
-    BarWindows();
+    BarWindows() = default;
     // Where the documents have the skills of `view`'s open list, and which of them has the mouse.
     [[nodiscard]] std::vector<Hud::SkillPlace> PlacesOfTheSkills(const Hud::BarView& view) const;
-
-    // Before the layers, which read it.
-    BarModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
 };
 } // namespace Client::GameGui

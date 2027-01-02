@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -10,7 +11,6 @@
 #include "Hud/CommandsView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <cstddef>
@@ -18,7 +18,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -96,18 +95,13 @@ CommandsFields FieldsOf(const CommandsView& view)
 }
 } // namespace
 
-CommandsModel::CommandsModel()
+CommandsModel::CommandsModel() : FieldsModel(CommandsModelName)
 {
     FieldBinder bind(m_model);
     const ItemRecords commands{.shown = m_shown.commands, .records = m_commands, .each = {}};
     EachCommandsField(m_shown, m_shown, commands, bind);
     for (const std::string_view zone : CommandsZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& CommandsModel::Model()
-{
-    return m_model;
 }
 
 void CommandsModel::Fill(const CommandsView& view)
@@ -119,22 +113,12 @@ void CommandsModel::Fill(const CommandsView& view)
 
 Core::Expected<std::unique_ptr<CommandsWindows>, std::string> CommandsWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<CommandsWindows> windows(new CommandsWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), CommandsDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<CommandsWindows>(new CommandsWindows()), host, CommandsDocuments);
 }
-
-CommandsWindows::CommandsWindows() = default;
-
-CommandsWindows::~CommandsWindows() = default;
 
 std::optional<CommandsPlace> CommandsWindows::Place(const CommandsView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
+    Lay(view, canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(WindowZone);
     if (!window.has_value())
         return std::nullopt;
@@ -157,12 +141,7 @@ std::optional<CommandsPlace> CommandsWindows::Place(const CommandsView& view, co
 
 void CommandsWindows::Show(const CommandsView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
+    Lay(view, canvas);
 }
 
-void CommandsWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

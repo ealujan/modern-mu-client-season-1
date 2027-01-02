@@ -1,6 +1,7 @@
 #include "Gui/DialogPanelFields.h"
 
 #include "Guild/GuildDrawing.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiModel.h"
 #include "Gui/OldWindowFields.h"
@@ -158,16 +159,11 @@ template <typename Visit> void PanelDialogModel::EachField(const PanelDialogFiel
     }
 }
 
-PanelDialogModel::PanelDialogModel()
+PanelDialogModel::PanelDialogModel() : FieldsModel(PanelDialogModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, bind);
     m_model.Zone("boton");
-}
-
-Gui::GuiModel& PanelDialogModel::Model()
-{
-    return m_model;
 }
 
 void PanelDialogModel::Fill(const Ui::DialogView& view)

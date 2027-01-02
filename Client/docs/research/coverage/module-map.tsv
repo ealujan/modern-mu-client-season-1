@@ -2032,6 +2032,9 @@ game/Chat/BubblesView.h	93	game/Chat	game/Chat	high	the chat bubbles as plain da
 game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	the shop signs as plain data and the port to their document (chat Task 10)
 game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
+game/Gui/FieldsModel.cpp	18	game/Gui	game/Gui	high	the base of the window families' models: the model and its name, bound to fields that never move
+game/Gui/FieldsModel.h	27	game/Gui	game/Gui	high	the base of the window families' models: the model and its name, bound to fields that never move
+game/Gui/ModelDocuments.h	96	game/Gui	game/Gui	high	the bases of the window families: their documents, one or one per layer, bound to their model
 game/Gui/ViewFields.cpp	26	game/Gui	game/Gui	high	the word a document reads for a font
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
 game/Scenes/GameSceneWorldLabels.cpp	82	game/Scenes	game/Scenes	high	scene 5: the documents of the labels over the world opened at Enter, closed at Leave, with their ports for the HUD (over the world Task 4)

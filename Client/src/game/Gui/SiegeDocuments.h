@@ -83,7 +83,7 @@ public:
     [[nodiscard]] std::optional<Ui::Rect> Zone(CastleSiege::SiegeLayer layer, std::string_view zone, int index) const;
 
 private:
-    SiegeDocuments();
+    explicit SiegeDocuments(Core::Log& log);
     void WarnOfAResizedMap();
 
     // Before the layers, which read it.
@@ -91,7 +91,7 @@ private:
     std::unique_ptr<DocumentLayers> m_right;
     std::unique_ptr<DocumentLayers> m_hud;
     std::unique_ptr<DocumentLayers> m_left;
-    Core::Log* m_log = nullptr;
+    Core::Log& m_log;
     bool m_resizedMapLogged = false;
 };
 } // namespace Client::GameGui

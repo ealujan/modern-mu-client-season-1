@@ -2,7 +2,7 @@
 
 #include "Events/Crywolf/CrywolfView.h"
 #include "GameApi.h"
-#include "Gui/CrywolfWindows.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiModel.h"
 
 #include <array>
@@ -73,24 +73,16 @@ struct CrywolfContractFields
     std::string contractFont{"normal"};
 };
 
-class GAME_API CrywolfModel
+class GAME_API CrywolfModel : public FieldsModel
 {
 public:
     CrywolfModel();
-    // The model keeps pointers to its own variables.
-    CrywolfModel(const CrywolfModel&) = delete;
-    CrywolfModel& operator=(const CrywolfModel&) = delete;
-    CrywolfModel(CrywolfModel&&) = delete;
-    CrywolfModel& operator=(CrywolfModel&&) = delete;
-    ~CrywolfModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from its view, each that differs from what the documents show marked Changed. False without
     // the layer's view.
     [[nodiscard]] bool Fill(Events::Crywolf::CrywolfLayer layer, const Events::Crywolf::CrywolfViews& views);
 
 private:
-    Gui::GuiModel m_model{std::string(CrywolfModelName)};
     // What the documents show, and the records their list reads.
     CrywolfFields m_shown;
     CrywolfContractFields m_contract;

@@ -6,7 +6,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Gui/DocumentLayers.h"
-#include "Gui/GuiBox.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -23,7 +23,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -307,7 +306,7 @@ void TakeThePanel(SiegePanelFields& fields, const CastleSiege::SiegePanelView& v
 }
 } // namespace
 
-SiegeModel::SiegeModel()
+SiegeModel::SiegeModel() : FieldsModel(SiegeModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_records, bind);
@@ -315,11 +314,6 @@ SiegeModel::SiegeModel()
     for (const std::string_view zone : SiegeZones)
         m_model.Zone(std::string(zone));
     m_model.Zone(std::string(HelpZone));
-}
-
-Gui::GuiModel& SiegeModel::Model()
-{
-    return m_model;
 }
 
 bool SiegeModel::Fill(SiegeLayer layer, const CastleSiege::SiegeViews& views)
@@ -362,25 +356,20 @@ void SiegeModel::Take(const SiegeFields& fields)
     EachField(m_shown, fields, m_records, fill);
 }
 
-SiegeDocuments::SiegeDocuments() : m_model(std::make_unique<SiegeModel>()) {}
+SiegeDocuments::SiegeDocuments(Core::Log& log) : m_model(std::make_unique<SiegeModel>()), m_log(log) {}
 
 SiegeDocuments::~SiegeDocuments() = default;
 
 Core::Expected<std::unique_ptr<SiegeDocuments>, std::string> SiegeDocuments::Open(Gui::GuiHost& host, Core::Log& log)
 {
-    std::unique_ptr<SiegeDocuments> documents(new SiegeDocuments());
-    documents->m_log = &log;
-    const std::array<std::pair<std::unique_ptr<DocumentLayers>*, std::span<const std::string_view>>, 3> sets{
-        {{&documents->m_right, SiegeRightDocuments},
-         {&documents->m_hud, SiegeHudDocuments},
-         {&documents->m_left, SiegeLeftDocuments}}};
-    for (const auto& [set, names] : sets)
-    {
-        auto layers = DocumentLayers::Open(host, documents->m_model->Model(), names);
-        if (!layers.HasValue())
-            return Core::Unexpected(std::move(layers).Error());
-        *set = std::move(layers).Value();
-    }
+    std::unique_ptr<SiegeDocuments> documents(new SiegeDocuments(log));
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = documents->m_right, .model = documents->m_model->Model(), .documents = SiegeRightDocuments},
+             {.layers = documents->m_hud, .model = documents->m_model->Model(), .documents = SiegeHudDocuments},
+             {.layers = documents->m_left, .model = documents->m_model->Model(), .documents = SiegeLeftDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return documents;
 }
 
@@ -417,7 +406,7 @@ bool SiegeDocuments::Show(SiegeLayer layer, const CastleSiege::SiegeViews& views
         return false;
     if (!m_model->Fill(layer, views))
     {
-        m_log->Warning("the siege documents have no view for layer {}", static_cast<int>(layer));
+        m_log.Warning("the siege documents have no view for layer {}", static_cast<int>(layer));
         return false;
     }
     DocumentLayers& set = place->first == 0 ? *m_right : place->first == 1 ? *m_hud : *m_left;
@@ -435,8 +424,8 @@ void SiegeDocuments::WarnOfAResizedMap()
         (map->width == CastleSiege::SiegeMapSide && map->height == CastleSiege::SiegeMapSide))
         return;
     m_resizedMapLogged = true;
-    m_log->Warning("siege: the zone \"mapa\" is {} x {}, but the map keeps the original's size, {} x {}", map->width,
-                   map->height, CastleSiege::SiegeMapSide, CastleSiege::SiegeMapSide);
+    m_log.Warning("siege: the zone \"mapa\" is {} x {}, but the map keeps the original's size, {} x {}", map->width,
+                  map->height, CastleSiege::SiegeMapSide, CastleSiege::SiegeMapSide);
 }
 
 void SiegeDocuments::Draw(SiegeLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
@@ -454,9 +443,6 @@ std::optional<Ui::Rect> SiegeDocuments::Zone(SiegeLayer layer, std::string_view 
     if (!place)
         return std::nullopt;
     const DocumentLayers& set = place->first == 0 ? *m_right : place->first == 1 ? *m_hud : *m_left;
-    const std::optional<Gui::GuiBox> box = set.ZoneBox(place->second, zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(set.ZoneBox(place->second, zone, index));
 }
 } // namespace Client::GameGui

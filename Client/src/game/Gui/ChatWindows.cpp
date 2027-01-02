@@ -3,6 +3,7 @@
 #include "Chat/ChatViews.h"
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
@@ -214,7 +215,7 @@ ChatInputFields FieldsOfTheInput(const Chat::ChatInputView& view)
 }
 } // namespace
 
-ChatLogModel::ChatLogModel()
+ChatLogModel::ChatLogModel() : FieldsModel(ChatLogModelName)
 {
     FieldBinder bind(m_model);
     const SideRecords sides{.shown = m_shown.sideRows, .records = m_sides, .each = {}};
@@ -222,11 +223,6 @@ ChatLogModel::ChatLogModel()
     EachLogField(m_shown, m_shown, sides, rows, bind);
     for (const std::string_view zone : LogZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& ChatLogModel::Model()
-{
-    return m_model;
 }
 
 void ChatLogModel::Fill(const Chat::ChatLogView& view)
@@ -237,18 +233,13 @@ void ChatLogModel::Fill(const Chat::ChatLogView& view)
     EachLogField(m_shown, FieldsOfTheLog(view), sides, rows, fill);
 }
 
-ChatInputModel::ChatInputModel()
+ChatInputModel::ChatInputModel() : FieldsModel(ChatInputModelName)
 {
     FieldBinder bind(m_model);
     const NameRecords names{.shown = m_shown.names, .records = m_names, .each = {}};
     EachInputField(m_shown, m_shown, names, bind);
     m_model.Zone(std::string(MessageZone));
     m_model.Zone(std::string(WhisperZone));
-}
-
-Gui::GuiModel& ChatInputModel::Model()
-{
-    return m_model;
 }
 
 void ChatInputModel::Fill(const Chat::ChatInputView& view)
@@ -261,20 +252,14 @@ void ChatInputModel::Fill(const Chat::ChatInputView& view)
 Core::Expected<std::unique_ptr<ChatWindows>, std::string> ChatWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<ChatWindows> windows(new ChatWindows());
-    auto log = DocumentLayers::Open(host, windows->m_logModel.Model(), ChatLogDocuments);
-    if (!log.HasValue())
-        return Core::Unexpected(std::move(log).Error());
-    auto input = DocumentLayers::Open(host, windows->m_inputModel.Model(), ChatInputDocuments);
-    if (!input.HasValue())
-        return Core::Unexpected(std::move(input).Error());
-    windows->m_log = std::move(log).Value();
-    windows->m_input = std::move(input).Value();
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = windows->m_log, .model = windows->m_logModel.Model(), .documents = ChatLogDocuments},
+             {.layers = windows->m_input, .model = windows->m_inputModel.Model(), .documents = ChatInputDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return windows;
 }
-
-ChatWindows::ChatWindows() = default;
-
-ChatWindows::~ChatWindows() = default;
 
 // Each box as an offset from the edge it hangs from, which is what the log's step adds to its own corner.
 void ChatWindows::PlaceTheLog(const Chat::ChatLogView& view, Kernel::ChatLogLayout& layout) const

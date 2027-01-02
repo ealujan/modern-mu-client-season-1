@@ -2,7 +2,7 @@
 
 #include "CastleSiege/CastleWindowView.h"
 #include "GameApi.h"
-#include "Gui/CastleDocuments.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
@@ -113,18 +113,11 @@ struct CastleFields
     std::array<std::vector<OldButtonFields>, 7> seniorButtons;
 };
 
-class GAME_API CastleModel
+class GAME_API CastleModel : public FieldsModel
 {
 public:
     CastleModel();
-    // The model keeps pointers to its own variables.
-    CastleModel(const CastleModel&) = delete;
-    CastleModel& operator=(const CastleModel&) = delete;
-    CastleModel(CastleModel&&) = delete;
-    CastleModel& operator=(CastleModel&&) = delete;
-    ~CastleModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // Only the view's page or mode: enough to lay the document out.
     void Place(const CastleSiege::CastleViews& views);
     // The fields from the view, each that differs from what the documents show marked Changed.
@@ -135,7 +128,6 @@ public:
 private:
     void Take(const CastleFields& fields);
 
-    Gui::GuiModel m_model{std::string(CastleModelName)};
     // What the documents show, and the records their lists read.
     CastleFields m_shown;
     std::array<std::vector<Gui::GuiRecord>, 19> m_records;

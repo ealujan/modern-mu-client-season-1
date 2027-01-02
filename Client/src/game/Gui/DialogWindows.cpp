@@ -3,11 +3,11 @@
 #include "Core/Expected.h"
 #include "Gui/DialogMixFields.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Hud/MoveWindowView.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
-#include "Gui/GuiBox.h"
 #include "Gui/ListBarFields.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
@@ -28,7 +28,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -339,7 +338,7 @@ DialogFields FieldsOfTheDialog(const Ui::DialogView& view)
 }
 } // namespace
 
-DialogModel::DialogModel()
+DialogModel::DialogModel() : FieldsModel(DialogModelName)
 {
     FieldBinder bind(m_model);
     const DialogLists lists{.rows = {.shown = m_shown.rows, .records = m_rows, .each = {}},
@@ -353,11 +352,6 @@ DialogModel::DialogModel()
     EachDialogField(m_shown, m_shown, lists, m_fieldNames, bind);
     for (const std::string_view zone : DialogZoneNames)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& DialogModel::Model()
-{
-    return m_model;
 }
 
 void DialogModel::Fill(const Ui::DialogView& view)
@@ -379,10 +373,7 @@ namespace
 // A single document's zone as its last layout left it, in whole units.
 std::optional<Ui::Rect> WholeZoneOf(const DocumentLayers& layers, std::string_view zone, int index)
 {
-    const std::optional<Gui::GuiBox> box = layers.ZoneBox(0, zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(layers.ZoneBox(0, zone, index));
 }
 } // namespace
 
@@ -392,18 +383,17 @@ Core::Expected<std::unique_ptr<DialogWindows>, std::string> DialogWindows::Open(
     constexpr auto PanelDocument = static_cast<std::size_t>(Ui::DialogLayer::Panels);
     constexpr std::array<std::string_view, 1> MoveDocuments{MoveDocumentName};
     const std::span documents(DialogDocumentNames);
-    for (auto& [layers, model, names] :
-         {std::tuple{&windows->m_layers, &windows->m_model.Model(), documents.first(PanelDocument)},
-          std::tuple{&windows->m_panelLayers, &windows->m_panelModel.Model(),
-                     documents.subspan(PanelDocument, std::size_t{1})},
-          std::tuple{&windows->m_moveLayers, &windows->m_moveModel.Model(),
-                     std::span<const std::string_view>(MoveDocuments)}})
-    {
-        auto opened = DocumentLayers::Open(host, *model, names);
-        if (!opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        *layers = std::move(opened).Value();
-    }
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = windows->m_layers,
+              .model = windows->m_model.Model(),
+              .documents = documents.first(PanelDocument)},
+             {.layers = windows->m_panelLayers,
+              .model = windows->m_panelModel.Model(),
+              .documents = documents.subspan(PanelDocument, std::size_t{1})},
+             {.layers = windows->m_moveLayers, .model = windows->m_moveModel.Model(), .documents = MoveDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     windows->m_zones.Set([raw = windows.get()](std::string_view zone, int index) { return raw->ZoneOf(zone, index); });
     windows->m_panelZones.Set([raw = windows.get()](std::string_view zone, int index)
                               { return WholeZoneOf(*raw->m_panelLayers, zone, index); });
@@ -417,10 +407,7 @@ std::optional<Ui::Rect> DialogWindows::ZoneOf(std::string_view zone, int index) 
 {
     if (!m_openLayer)
         return std::nullopt;
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(static_cast<std::size_t>(*m_openLayer), zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(m_layers->ZoneBox(static_cast<std::size_t>(*m_openLayer), zone, index));
 }
 
 const Ui::DialogZones& DialogWindows::PanelZones() const
@@ -452,10 +439,6 @@ Ui::DialogItemBox DialogWindows::ItemBox(const Ui::DialogState& dialogs) const
             .width = static_cast<float>(box.width),
             .height = static_cast<float>(box.height)};
 }
-
-DialogWindows::DialogWindows() = default;
-
-DialogWindows::~DialogWindows() = default;
 
 void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
 {

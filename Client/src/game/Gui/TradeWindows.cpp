@@ -1,10 +1,9 @@
 #include "Gui/TradeWindows.h"
 
 #include "Core/Expected.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/GuiTextures.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/NpcWindowFields.h"
@@ -12,14 +11,12 @@
 #include "Hud/TradeView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/HelpView.h"
 
 #include <array>
 #include <format>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -130,7 +127,7 @@ TradeFields FieldsOf(const Hud::TradeView& view)
 }
 } // namespace
 
-TradeModel::TradeModel()
+TradeModel::TradeModel() : FieldsModel(TradeModelName)
 {
     FieldBinder bind(m_model);
     const TradeRecords records{.otherCells = {.shown = m_shown.otherCells, .records = m_otherCells, .each = {}},
@@ -139,11 +136,6 @@ TradeModel::TradeModel()
     EachTopField(m_shown, m_shown, records, bind);
     EachTextField(m_shown, m_shown, bind);
     NameWindowZones(m_model, TradeZones);
-}
-
-Gui::GuiModel& TradeModel::Model()
-{
-    return m_model;
 }
 
 void TradeModel::Fill(const Hud::TradeView& view)
@@ -159,29 +151,13 @@ void TradeModel::Fill(const Hud::TradeView& view)
 
 Core::Expected<std::unique_ptr<TradeWindows>, std::string> TradeWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<TradeWindows> windows(new TradeWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), TradeDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<TradeWindows>(new TradeWindows()), host, TradeDocuments);
 }
-
-TradeWindows::TradeWindows() = default;
-
-TradeWindows::~TradeWindows() = default;
 
 Kernel::TradeLayout TradeWindows::Show(const Hud::TradeView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
-    Kernel::TradeLayout layout;
-    ReadWindowZones(*m_layers, TradeZones, layout);
-    return layout;
+    Lay(view, canvas);
+    return LayoutOf(*m_layers, TradeZones);
 }
 
-void TradeWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

@@ -1,22 +1,19 @@
 #include "Gui/VaultWindows.h"
 
 #include "Core/Expected.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -67,17 +64,12 @@ VaultFields FieldsOf(const Npc::VaultView& view)
 }
 } // namespace
 
-VaultModel::VaultModel()
+VaultModel::VaultModel() : FieldsModel(VaultModelName)
 {
     FieldBinder bind(m_model);
     const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     EachVaultField(m_shown, m_shown, cells, bind);
     NameWindowZones(m_model, VaultZones);
-}
-
-Gui::GuiModel& VaultModel::Model()
-{
-    return m_model;
 }
 
 void VaultModel::Fill(const Npc::VaultView& view)
@@ -89,29 +81,13 @@ void VaultModel::Fill(const Npc::VaultView& view)
 
 Core::Expected<std::unique_ptr<VaultWindows>, std::string> VaultWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<VaultWindows> windows(new VaultWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), VaultDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<VaultWindows>(new VaultWindows()), host, VaultDocuments);
 }
-
-VaultWindows::VaultWindows() = default;
-
-VaultWindows::~VaultWindows() = default;
 
 Kernel::VaultLayout VaultWindows::Show(const Npc::VaultView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
-    Kernel::VaultLayout layout;
-    ReadWindowZones(*m_layers, VaultZones, layout);
-    return layout;
+    Lay(view, canvas);
+    return LayoutOf(*m_layers, VaultZones);
 }
 
-void VaultWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

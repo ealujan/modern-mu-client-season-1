@@ -70,11 +70,11 @@ public:
                                                int index) const;
 
 private:
-    CrywolfWindows();
+    explicit CrywolfWindows(Core::Log& log);
 
     // Before the layers, which read it.
     std::unique_ptr<CrywolfModel> m_model;
     std::unique_ptr<DocumentLayers> m_layers;
-    Core::Log* m_log = nullptr;
+    Core::Log& m_log;
 };
 } // namespace Client::GameGui

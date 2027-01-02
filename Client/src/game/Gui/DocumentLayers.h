@@ -10,6 +10,7 @@
 #include "Render/GuiDrawList.h"
 
 #include <cstddef>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -22,6 +23,17 @@ namespace Client::GameGui
 // A family's documents bound to one model, each drawn at its own point of the frame, from one skin: a skin brings a
 // family whole or not at all (GuiHost::OpenSet). The model outlives them. The bar's four documents, the inventory's two
 // and the families after them use it: a layer is a document, in the order they are given.
+class DocumentLayers;
+
+// `documents` on `model`, to open into `layers`.
+struct DocumentSet
+{
+    std::unique_ptr<DocumentLayers>& layers;
+    Gui::GuiModel& model;
+    std::span<const std::string_view> documents;
+    Gui::GuiUnits units = Gui::GuiUnits::Reference;
+};
+
 class GAME_API DocumentLayers
 {
 public:
@@ -32,6 +44,9 @@ public:
     [[nodiscard]] static Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
     Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
          Gui::GuiUnits units = Gui::GuiUnits::Reference, Gui::GuiDebugging debugging = Gui::GuiDebugging::Offered);
+    // Each set opened, in order; the error is of the first that does not open.
+    [[nodiscard]] static Core::Expected<void, std::string> OpenEach(Gui::GuiHost& host,
+                                                                    std::initializer_list<DocumentSet> sets);
     // Closes them.
     ~DocumentLayers();
     DocumentLayers(const DocumentLayers&) = delete;

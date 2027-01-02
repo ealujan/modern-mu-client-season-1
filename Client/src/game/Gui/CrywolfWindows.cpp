@@ -7,7 +7,7 @@
 #include "Events/Crywolf/CrywolfFill.h"
 #include "Events/Crywolf/CrywolfView.h"
 #include "Gui/DocumentLayers.h"
-#include "Gui/GuiBox.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -244,7 +244,7 @@ CrywolfContractFields FieldsOf(const Events::Crywolf::CrywolfContractView& view)
 }
 } // namespace
 
-CrywolfModel::CrywolfModel()
+CrywolfModel::CrywolfModel() : FieldsModel(CrywolfModelName)
 {
     FieldBinder bind(m_model);
     EachStateField(m_shown, m_shown, m_records, bind);
@@ -252,11 +252,6 @@ CrywolfModel::CrywolfModel()
     m_model.Zone(std::string(Events::Crywolf::ConfirmZone));
     m_model.Zone(std::string(Events::Crywolf::RefuseZone));
     m_model.Zone(std::string(Events::Crywolf::AcceptZone));
-}
-
-Gui::GuiModel& CrywolfModel::Model()
-{
-    return m_model;
 }
 
 bool CrywolfModel::Fill(CrywolfLayer layer, const Events::Crywolf::CrywolfViews& views)
@@ -279,18 +274,18 @@ bool CrywolfModel::Fill(CrywolfLayer layer, const Events::Crywolf::CrywolfViews&
     return true;
 }
 
-CrywolfWindows::CrywolfWindows() : m_model(std::make_unique<CrywolfModel>()) {}
+CrywolfWindows::CrywolfWindows(Core::Log& log) : m_model(std::make_unique<CrywolfModel>()), m_log(log) {}
 
 CrywolfWindows::~CrywolfWindows() = default;
 
 Core::Expected<std::unique_ptr<CrywolfWindows>, std::string> CrywolfWindows::Open(Gui::GuiHost& host, Core::Log& log)
 {
-    std::unique_ptr<CrywolfWindows> windows(new CrywolfWindows());
-    windows->m_log = &log;
-    auto layers = DocumentLayers::Open(host, windows->m_model->Model(), CrywolfDocumentNames);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
+    std::unique_ptr<CrywolfWindows> windows(new CrywolfWindows(log));
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = windows->m_layers, .model = windows->m_model->Model(), .documents = CrywolfDocumentNames}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return windows;
 }
 
@@ -299,7 +294,7 @@ bool CrywolfWindows::Show(CrywolfLayer layer, const Events::Crywolf::CrywolfView
 {
     if (!m_model->Fill(layer, views))
     {
-        m_log->Warning("the Crywolf documents have no view for layer {}", static_cast<int>(layer));
+        m_log.Warning("the Crywolf documents have no view for layer {}", static_cast<int>(layer));
         return false;
     }
     m_layers->Show(static_cast<std::size_t>(layer), canvas);
@@ -313,9 +308,6 @@ void CrywolfWindows::Draw(CrywolfLayer layer, const Render::CanvasTransform& can
 
 std::optional<Ui::Rect> CrywolfWindows::Zone(CrywolfLayer layer, std::string_view zone, int index) const
 {
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(static_cast<std::size_t>(layer), zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(m_layers->ZoneBox(static_cast<std::size_t>(layer), zone, index));
 }
 } // namespace Client::GameGui

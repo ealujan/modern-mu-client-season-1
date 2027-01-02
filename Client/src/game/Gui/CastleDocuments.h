@@ -105,7 +105,7 @@ private:
         friend bool operator==(const LaidOut&, const LaidOut&) = default;
     };
 
-    CastleDocuments();
+    explicit CastleDocuments(Core::Log& log);
     // The layer's document and page on `canvas`.
     [[nodiscard]] static LaidOut LayoutOf(CastleSiege::CastleLayer layer, const CastleSiege::CastleViews& views,
                                           const Render::CanvasTransform& canvas);
@@ -113,7 +113,7 @@ private:
     // Before the layers, which read it.
     std::unique_ptr<CastleModel> m_model;
     std::unique_ptr<DocumentLayers> m_layers;
-    Core::Log* m_log = nullptr;
+    Core::Log& m_log;
     // The one laid out last: the documents share the model, so another's update may change it.
     std::optional<LaidOut> m_laidOut;
 };

@@ -2,11 +2,10 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Social/DuelView.h"
 
 #include <array>
@@ -43,54 +42,34 @@ struct DuelFields
 
 // The model "duel": each field of a Social::DuelView under its name (score.center is scoreCenter, request.lines[i] is
 // requestLine<i>), the scores as text. Its zones are the request's places the game asks about (contracts.md).
-class GAME_API DuelModel
+class GAME_API DuelModel : public FieldsModel
 {
 public:
     DuelModel();
-    // The model keeps pointers to its own variables.
-    DuelModel(const DuelModel&) = delete;
-    DuelModel& operator=(const DuelModel&) = delete;
-    DuelModel(DuelModel&&) = delete;
-    DuelModel& operator=(DuelModel&&) = delete;
-    ~DuelModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(Social::DuelLayer layer, const Social::DuelView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(DuelModelName)};
     // What the documents show.
     DuelFields m_shown;
 };
 
-class GAME_API DuelWindows
+class GAME_API DuelWindows : public LayeredDocuments<DuelModel, Social::DuelLayer>
 {
 public:
     // The two duel documents of one skin (DocumentLayers::Open) bound to one model "duel". `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DuelWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~DuelWindows();
-    DuelWindows(const DuelWindows&) = delete;
-    DuelWindows& operator=(const DuelWindows&) = delete;
-    DuelWindows(DuelWindows&&) = delete;
-    DuelWindows& operator=(DuelWindows&&) = delete;
 
     // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Social::DuelLayer layer, const Social::DuelView& view, const Render::CanvasTransform& canvas);
     // Both documents laid out on `canvas`, with what they last showed.
     void Place(const Render::CanvasTransform& canvas);
-    // The layer's document, as last shown, into `list`.
-    void Draw(Social::DuelLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Whether the mouse is in the request's zone: `duelo`, `si` or `no`.
     [[nodiscard]] bool InZone(std::string_view zone) const;
 
 private:
-    DuelWindows();
-
-    // Before the layers, which read it.
-    DuelModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    DuelWindows() = default;
 };
 } // namespace Client::GameGui

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Render/CanvasTransform.h"
@@ -67,24 +68,17 @@ struct TooltipFields
     std::vector<TooltipLineFields> cells;
 };
 
-class GAME_API TooltipModel // one per document
+// One per document.
+class GAME_API TooltipModel : public FieldsModel
 {
 public:
     explicit TooltipModel(TooltipDocument document);
-    // The model keeps pointers to its own variables.
-    TooltipModel(const TooltipModel&) = delete;
-    TooltipModel& operator=(const TooltipModel&) = delete;
-    TooltipModel(TooltipModel&&) = delete;
-    TooltipModel& operator=(TooltipModel&&) = delete;
-    ~TooltipModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // Every field from `view`, each that differs from what the document shows marked Changed. Only `helps` has cells.
     void Fill(const Ui::TooltipView& view);
 
 private:
     TooltipDocument m_document;
-    Gui::GuiModel m_model;
     // The view filled last, and what the document shows.
     std::optional<Ui::TooltipView> m_filled;
     TooltipFields m_shown;

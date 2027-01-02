@@ -2,14 +2,14 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/ZenText.h"
 
@@ -85,42 +85,28 @@ struct InventoryFields
 // (closeHelp.shown is closeHelpShown) and equipment[i] as equipment<i>. Marks and the zen's kind are words (KindOf);
 // cells and counts are lists of records (item.filled, item.mark; item.column, item.row, item.value, item.bundle) and
 // gridLeft and gridTop are exact floats. Its zones are the window's places the game asks about (contracts.md).
-class GAME_API InventoryModel
+class GAME_API InventoryModel : public FieldsModel
 {
 public:
     InventoryModel();
-    // The model keeps pointers to its own variables.
-    InventoryModel(const InventoryModel&) = delete;
-    InventoryModel& operator=(const InventoryModel&) = delete;
-    InventoryModel(InventoryModel&&) = delete;
-    InventoryModel& operator=(InventoryModel&&) = delete;
-    ~InventoryModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `view`, each that differs from what the documents show marked Changed. With
     // `withHelps` false, the window's but its helps.
     void Fill(Hud::InventoryLayer layer, const Hud::InventoryView& view, bool withHelps = true);
 
 private:
-    Gui::GuiModel m_model{std::string(InventoryModelName)};
     // What the documents show.
     InventoryFields m_shown;
     std::vector<Gui::GuiRecord> m_cells;
     std::vector<Gui::GuiRecord> m_counts;
 };
 
-class GAME_API InventoryWindows
+class GAME_API InventoryWindows : public LayeredDocuments<InventoryModel, Hud::InventoryLayer>
 {
 public:
     // The two inventory documents of one skin (DocumentLayers::Open) bound to one model "inventory". `host`
     // outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<InventoryWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~InventoryWindows();
-    InventoryWindows(const InventoryWindows&) = delete;
-    InventoryWindows& operator=(const InventoryWindows&) = delete;
-    InventoryWindows(InventoryWindows&&) = delete;
-    InventoryWindows& operator=(InventoryWindows&&) = delete;
 
     // The window's fields but the helps from `view`, laid out on `canvas`: the corner from the zone `inventory`, the
     // layout from the others (the original's box for a zone it lacks or hides). None without the zone `inventory`.
@@ -129,14 +115,8 @@ public:
     // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Hud::InventoryLayer layer, const Hud::InventoryView& view, const Render::CanvasTransform& canvas);
-    // The layer's window, as last shown, into `list`.
-    void Draw(Hud::InventoryLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    InventoryWindows();
-
-    // Before the layers, which read it.
-    InventoryModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    InventoryWindows() = default;
 };
 } // namespace Client::GameGui

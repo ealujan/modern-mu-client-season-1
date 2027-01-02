@@ -1,5 +1,6 @@
 #include "Gui/MoveFields.h"
 
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
 #include "Hud/MoveWindowView.h"
@@ -85,17 +86,12 @@ template <typename Visit> void MoveModel::EachField(const MoveFields& view, Visi
           view.rows);
 }
 
-MoveModel::MoveModel()
+MoveModel::MoveModel() : FieldsModel(MoveModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, bind);
     m_model.Zone("fila");
     m_model.Zone("cerrar");
-}
-
-Gui::GuiModel& MoveModel::Model()
-{
-    return m_model;
 }
 
 void MoveModel::Fill(const Hud::MoveWindowView& view)

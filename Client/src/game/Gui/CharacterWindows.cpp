@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -10,7 +11,6 @@
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -134,17 +133,12 @@ CharacterFields FieldsOf(const CharacterView& view)
 }
 } // namespace
 
-CharacterModel::CharacterModel()
+CharacterModel::CharacterModel() : FieldsModel(CharacterModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, bind);
     for (const std::string_view zone : CharacterZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& CharacterModel::Model()
-{
-    return m_model;
 }
 
 void CharacterModel::Fill(const CharacterView& view)
@@ -155,23 +149,13 @@ void CharacterModel::Fill(const CharacterView& view)
 
 Core::Expected<std::unique_ptr<CharacterWindows>, std::string> CharacterWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<CharacterWindows> windows(new CharacterWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), CharacterDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<CharacterWindows>(new CharacterWindows()), host, CharacterDocuments);
 }
-
-CharacterWindows::CharacterWindows() = default;
-
-CharacterWindows::~CharacterWindows() = default;
 
 std::optional<Kernel::CharacterLayout> CharacterWindows::Show(const CharacterView& view,
                                                               const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
+    Lay(view, canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(WindowZone);
     if (!window.has_value())
         return std::nullopt;
@@ -188,8 +172,4 @@ std::optional<Kernel::CharacterLayout> CharacterWindows::Show(const CharacterVie
     return layout;
 }
 
-void CharacterWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

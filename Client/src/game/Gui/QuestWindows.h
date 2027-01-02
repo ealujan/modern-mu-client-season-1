@@ -2,13 +2,13 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Quests/QuestView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
@@ -113,54 +113,35 @@ struct QuestRecords
 // The model "quest": each field of a Quests::QuestView under its name, a help as <name>Shown and <name>Text, kinds as
 // words, tabNames as tabName<i> and the lists as records. Its zones are the window's places the game asks about
 // (contracts.md).
-class GAME_API QuestModel
+class GAME_API QuestModel : public FieldsModel
 {
 public:
     QuestModel();
-    // The model keeps pointers to its own variables.
-    QuestModel(const QuestModel&) = delete;
-    QuestModel& operator=(const QuestModel&) = delete;
-    QuestModel(QuestModel&&) = delete;
-    QuestModel& operator=(QuestModel&&) = delete;
-    ~QuestModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Quests::QuestView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(QuestModelName)};
     // What the document shows, and the records its lists read.
     QuestFields m_shown;
     QuestRecords m_records;
 };
 
-class GAME_API QuestWindows
+class GAME_API QuestWindows : public OneDocument<QuestModel>
 {
 public:
     // The skin's misiones.rml (season1's where it lacks one) bound to a model "quest". `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<QuestWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes it.
-    ~QuestWindows();
-    QuestWindows(const QuestWindows&) = delete;
-    QuestWindows& operator=(const QuestWindows&) = delete;
-    QuestWindows(QuestWindows&&) = delete;
-    QuestWindows& operator=(QuestWindows&&) = delete;
 
     // The view's fields (Changed for what differs), the document laid out on `canvas` and updated; the layout from its
     // zones (the original's box for one it lacks or hides), whole units by truncation. The window's corner is written
     // only for the state shown (alone or beside); the other keeps the last one shown in it. None without `misiones`.
     [[nodiscard]] std::optional<Kernel::QuestLayout> Show(const Quests::QuestView& view,
                                                           const Render::CanvasTransform& canvas);
-    // The window, as last shown, into `list`.
-    void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    QuestWindows();
+    QuestWindows() = default;
 
-    // Before the layers, which read it.
-    QuestModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
     // The corners each state was last shown at.
     Kernel::QuestLayout m_corners;
 };

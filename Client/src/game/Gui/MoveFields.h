@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiModel.h"
 #include "Hud/MoveWindowView.h"
 
@@ -60,25 +61,17 @@ struct MoveFields
 };
 
 // The model "move": the fields of a Hud::MoveWindowView (contracts.md).
-class GAME_API MoveModel
+class GAME_API MoveModel : public FieldsModel
 {
 public:
     MoveModel();
-    // The model keeps pointers to its own variables.
-    MoveModel(const MoveModel&) = delete;
-    MoveModel& operator=(const MoveModel&) = delete;
-    MoveModel(MoveModel&&) = delete;
-    MoveModel& operator=(MoveModel&&) = delete;
-    ~MoveModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Hud::MoveWindowView& view);
 
 private:
     template <typename Visit> void EachField(const MoveFields& view, Visit& visit);
 
-    Gui::GuiModel m_model{std::string(MoveModelName)};
     // What the document shows.
     MoveFields m_shown;
     std::vector<Gui::GuiRecord> m_rows;

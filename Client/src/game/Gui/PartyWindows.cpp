@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -11,7 +12,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -152,11 +151,6 @@ void EachField(PartyLayer layer, PartyFields& shown, const PartyFields& view, co
 
 constexpr std::array<PartyLayer, 3> Layers{PartyLayer::Life, PartyLayer::Window, PartyLayer::List};
 
-std::size_t IndexOf(PartyLayer layer)
-{
-    return static_cast<std::size_t>(layer);
-}
-
 PartyFields FieldsOf(const PartyView& view)
 {
     PartyFields fields;
@@ -203,7 +197,7 @@ PartyFields FieldsOf(const PartyView& view)
 }
 } // namespace
 
-PartyModel::PartyModel()
+PartyModel::PartyModel() : FieldsModel(PartyModelName)
 {
     FieldBinder bind(m_model);
     const BarRecords bars{.shown = m_shown.bars, .records = m_bars, .each = {}};
@@ -213,11 +207,6 @@ PartyModel::PartyModel()
         EachField(layer, m_shown, m_shown, Records{bars, members, rows}, bind);
     for (const std::string_view zone : PartyZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& PartyModel::Model()
-{
-    return m_model;
 }
 
 void PartyModel::Fill(PartyLayer layer, const PartyView& view)
@@ -231,17 +220,8 @@ void PartyModel::Fill(PartyLayer layer, const PartyView& view)
 
 Core::Expected<std::unique_ptr<PartyWindows>, std::string> PartyWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<PartyWindows> windows(new PartyWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), PartyDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<PartyWindows>(new PartyWindows()), host, PartyDocuments);
 }
-
-PartyWindows::PartyWindows() = default;
-
-PartyWindows::~PartyWindows() = default;
 
 std::optional<PartyPlace> PartyWindows::Place(const PartyView& view, const Render::CanvasTransform& canvas)
 {
@@ -269,12 +249,7 @@ std::optional<PartyPlace> PartyWindows::Place(const PartyView& view, const Rende
 
 void PartyWindows::Show(PartyLayer layer, const PartyView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(layer, view);
-    m_layers->Show(IndexOf(layer), canvas);
+    Lay(layer, view, canvas);
 }
 
-void PartyWindows::Draw(PartyLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(IndexOf(layer), canvas, list);
-}
 } // namespace Client::GameGui

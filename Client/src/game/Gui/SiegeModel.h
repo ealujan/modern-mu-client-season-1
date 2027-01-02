@@ -2,8 +2,8 @@
 
 #include "CastleSiege/SiegeView.h"
 #include "GameApi.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiModel.h"
-#include "Gui/SiegeDocuments.h"
 
 #include <array>
 #include <string>
@@ -121,18 +121,11 @@ struct SiegePanelRecords
     std::vector<Gui::GuiRecord> rows;
 };
 
-class GAME_API SiegeModel
+class GAME_API SiegeModel : public FieldsModel
 {
 public:
     SiegeModel();
-    // The model keeps pointers to its own variables.
-    SiegeModel(const SiegeModel&) = delete;
-    SiegeModel& operator=(const SiegeModel&) = delete;
-    SiegeModel(SiegeModel&&) = delete;
-    SiegeModel& operator=(SiegeModel&&) = delete;
-    ~SiegeModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from its view, each that differs from what the documents show marked Changed. False without
     // the layer's view. A minimap that is not shown only says so: its lists stay.
     [[nodiscard]] bool Fill(CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views);
@@ -140,7 +133,6 @@ public:
 private:
     void Take(const SiegeFields& fields);
 
-    Gui::GuiModel m_model{std::string(SiegeModelName)};
     // What the documents show, and the records their list reads.
     SiegeFields m_shown;
     std::vector<Gui::GuiRecord> m_records;

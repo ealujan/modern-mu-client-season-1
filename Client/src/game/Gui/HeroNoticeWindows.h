@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Hud/HeroNoticesView.h"
@@ -115,23 +116,15 @@ struct HeroNoticesFields
 
 // The model "heroNotices": each field of a Hud::HeroNoticesView as its documents read it (helper.end is helperEnd),
 // the icons, the counts and the durability rows lists of records.
-class GAME_API HeroNoticesModel
+class GAME_API HeroNoticesModel : public FieldsModel
 {
 public:
     HeroNoticesModel();
-    // The model keeps pointers to its own variables.
-    HeroNoticesModel(const HeroNoticesModel&) = delete;
-    HeroNoticesModel& operator=(const HeroNoticesModel&) = delete;
-    HeroNoticesModel(HeroNoticesModel&&) = delete;
-    HeroNoticesModel& operator=(HeroNoticesModel&&) = delete;
-    ~HeroNoticesModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(HeroNoticesModelName)};
     // What the documents show.
     HeroNoticesFields m_shown;
     std::vector<Gui::GuiRecord> m_icons;
@@ -175,21 +168,14 @@ struct SlidesFields
 };
 
 // The model "slides": the list `queues`, each strip's fields under its name (queue.aboveTop, queue.bandColor...).
-class GAME_API SlidesModel
+class GAME_API SlidesModel : public FieldsModel
 {
 public:
     SlidesModel();
-    SlidesModel(const SlidesModel&) = delete;
-    SlidesModel& operator=(const SlidesModel&) = delete;
-    SlidesModel(SlidesModel&&) = delete;
-    SlidesModel& operator=(SlidesModel&&) = delete;
-    ~SlidesModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     void Fill(const Ui::SlidesView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(SlidesModelName)};
     SlidesFields m_shown;
     std::vector<Gui::GuiRecord> m_queues;
 };
@@ -199,12 +185,6 @@ class GAME_API HeroNoticeWindows
 public:
     // The skin's four documents (season1's where it lacks one) bound to their models. `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<HeroNoticeWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~HeroNoticeWindows();
-    HeroNoticeWindows(const HeroNoticeWindows&) = delete;
-    HeroNoticeWindows& operator=(const HeroNoticeWindows&) = delete;
-    HeroNoticeWindows(HeroNoticeWindows&&) = delete;
-    HeroNoticeWindows& operator=(HeroNoticeWindows&&) = delete;
 
     // The layer's fields from `view`, its document laid out on `canvas` and updated.
     void Show(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::CanvasTransform& canvas);
@@ -216,7 +196,7 @@ public:
     [[nodiscard]] std::optional<Hud::StatusIconBox> IconBox(int slot) const;
 
 private:
-    HeroNoticeWindows();
+    HeroNoticeWindows() = default;
 
     // Before the layers, which read them.
     HeroNoticesModel m_notices;

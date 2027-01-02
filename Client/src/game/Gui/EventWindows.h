@@ -4,10 +4,11 @@
 #include "Core/Log.h"
 #include "Events/EventWindowView.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
@@ -82,18 +83,11 @@ struct EventFields
 
 // The model "eventos": each field of an Events::EventNpcView under its name, the rows as records, and the chips' view's
 // (the counts as records with their labels, the EDIT's as `field`...). Its zones are in contracts.md.
-class GAME_API EventModel
+class GAME_API EventModel : public FieldsModel
 {
 public:
     EventModel();
-    // The model keeps pointers to its own variables.
-    EventModel(const EventModel&) = delete;
-    EventModel& operator=(const EventModel&) = delete;
-    EventModel(EventModel&&) = delete;
-    EventModel& operator=(EventModel&&) = delete;
-    ~EventModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(const Events::EventNpcView& view);
     void Fill(const Events::EventChipView& view);
@@ -102,26 +96,19 @@ private:
     // The fields that differ from `fields` take them.
     void Take(const EventFields& fields);
 
-    Gui::GuiModel m_model{std::string(EventModelName)};
     // What the documents show, and the records their rows read.
     EventFields m_shown;
     std::vector<Gui::GuiRecord> m_rows;
     std::vector<Gui::GuiRecord> m_counts;
 };
 
-class GAME_API EventWindows
+class GAME_API EventWindows : public ModelDocuments<EventModel>
 {
 public:
     // The skin's documents (season1's where it lacks them all) bound to a model "eventos". `host` and `log` outlive
     // them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<EventWindows>, std::string> Open(Gui::GuiHost& host,
                                                                                          Core::Log& log);
-    // Closes them.
-    ~EventWindows();
-    EventWindows(const EventWindows&) = delete;
-    EventWindows& operator=(const EventWindows&) = delete;
-    EventWindows(EventWindows&&) = delete;
-    EventWindows& operator=(EventWindows&&) = delete;
 
     // The layer's view (Changed for what differs), its document laid out on `canvas` and updated. A layer without a
     // view or a document is a warning and shows nothing.
@@ -136,8 +123,5 @@ private:
     explicit EventWindows(Core::Log& log);
 
     Core::Log& m_log;
-    // Before the layers, which read it.
-    EventModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
 };
 } // namespace Client::GameGui

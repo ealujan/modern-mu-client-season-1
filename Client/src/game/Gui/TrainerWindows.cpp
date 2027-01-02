@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
@@ -186,17 +187,12 @@ void ReadBoxZones(const DocumentLayers& layers, Kernel::TrainerLayout& layout)
 }
 } // namespace
 
-TrainerModel::TrainerModel()
+TrainerModel::TrainerModel() : FieldsModel(TrainerModelName)
 {
     FieldBinder bind(m_model);
     EachTrainerField(m_shown, m_shown, bind);
     for (const std::string_view zone : {WindowZoneName, MenuZone, RecoveryZone, CloseZone, CloseHelpZone})
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& TrainerModel::Model()
-{
-    return m_model;
 }
 
 void TrainerModel::Fill(const PetTrainer::TrainerSmallView& view)
@@ -205,18 +201,13 @@ void TrainerModel::Fill(const PetTrainer::TrainerSmallView& view)
     EachTrainerField(m_shown, FieldsOf(view), fill);
 }
 
-TrainerBoxModel::TrainerBoxModel()
+TrainerBoxModel::TrainerBoxModel() : FieldsModel(TrainerBoxModelName)
 {
     FieldBinder bind(m_model);
     const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     EachTrainerBoxField(m_shown, m_shown, cells, bind);
     for (const std::string_view zone : {WindowZoneName, GridZone, MixZone, CloseZone})
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& TrainerBoxModel::Model()
-{
-    return m_model;
 }
 
 void TrainerBoxModel::Fill(const PetTrainer::TrainerBoxView& view)
@@ -229,20 +220,14 @@ void TrainerBoxModel::Fill(const PetTrainer::TrainerBoxView& view)
 Core::Expected<std::unique_ptr<TrainerWindows>, std::string> TrainerWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<TrainerWindows> windows(new TrainerWindows());
-    auto smallLayers = DocumentLayers::Open(host, windows->m_small.Model(), TrainerDocuments);
-    if (!smallLayers.HasValue())
-        return Core::Unexpected(std::move(smallLayers).Error());
-    windows->m_smallLayers = std::move(smallLayers).Value();
-    auto boxLayers = DocumentLayers::Open(host, windows->m_box.Model(), TrainerBoxDocuments);
-    if (!boxLayers.HasValue())
-        return Core::Unexpected(std::move(boxLayers).Error());
-    windows->m_boxLayers = std::move(boxLayers).Value();
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = windows->m_smallLayers, .model = windows->m_small.Model(), .documents = TrainerDocuments},
+             {.layers = windows->m_boxLayers, .model = windows->m_box.Model(), .documents = TrainerBoxDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return windows;
 }
-
-TrainerWindows::TrainerWindows() = default;
-
-TrainerWindows::~TrainerWindows() = default;
 
 Kernel::TrainerLayout TrainerWindows::Show(const PetTrainer::TrainerSmallView& view,
                                            const Render::CanvasTransform& canvas)

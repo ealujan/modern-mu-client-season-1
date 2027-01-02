@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -326,7 +327,7 @@ SlidesFields FieldsOf(const Ui::SlidesView& view)
 }
 } // namespace
 
-HeroNoticesModel::HeroNoticesModel()
+HeroNoticesModel::HeroNoticesModel() : FieldsModel(HeroNoticesModelName)
 {
     FieldBinder bind(m_model);
     const IconRecords icons{.shown = m_shown.icons, .records = m_icons, .each = {}};
@@ -340,11 +341,6 @@ HeroNoticesModel::HeroNoticesModel()
     m_model.Zone(std::string(IconZone));
 }
 
-Gui::GuiModel& HeroNoticesModel::Model()
-{
-    return m_model;
-}
-
 void HeroNoticesModel::Fill(HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
 {
     FieldFiller fill(m_model);
@@ -355,16 +351,11 @@ void HeroNoticesModel::Fill(HeroNoticeLayer layer, const Hud::HeroNoticesView& v
     EachField(layer, m_shown, FieldsOfTheLayer(layer, view, m_shown), records, fill);
 }
 
-SlidesModel::SlidesModel()
+SlidesModel::SlidesModel() : FieldsModel(SlidesModelName)
 {
     FieldBinder bind(m_model);
     const QueueRecords queues{.shown = m_shown.queues, .records = m_queues, .each = {}};
     bind("queues", queues, m_shown.queues);
-}
-
-Gui::GuiModel& SlidesModel::Model()
-{
-    return m_model;
 }
 
 void SlidesModel::Fill(const Ui::SlidesView& view)
@@ -377,20 +368,13 @@ void SlidesModel::Fill(const Ui::SlidesView& view)
 Core::Expected<std::unique_ptr<HeroNoticeWindows>, std::string> HeroNoticeWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<HeroNoticeWindows> windows(new HeroNoticeWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_notices.Model(), HeroNoticeDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    auto banner = DocumentLayers::Open(host, windows->m_slides.Model(), SlidesDocuments);
-    if (!banner.HasValue())
-        return Core::Unexpected(std::move(banner).Error());
-    windows->m_banner = std::move(banner).Value();
+    if (auto opened = DocumentLayers::OpenEach(
+            host, {{.layers = windows->m_layers, .model = windows->m_notices.Model(), .documents = HeroNoticeDocuments},
+                   {.layers = windows->m_banner, .model = windows->m_slides.Model(), .documents = SlidesDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return windows;
 }
-
-HeroNoticeWindows::HeroNoticeWindows() = default;
-
-HeroNoticeWindows::~HeroNoticeWindows() = default;
 
 void HeroNoticeWindows::Show(HeroNoticeLayer layer, const Hud::HeroNoticesView& view,
                              const Render::CanvasTransform& canvas)
