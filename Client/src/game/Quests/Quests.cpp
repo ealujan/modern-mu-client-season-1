@@ -335,9 +335,15 @@ std::size_t ApplyTheQuestList(Kernel::WorldState& world, QuestState& quest, std:
     quest.evolution = static_cast<std::uint8_t>(heroClass >> 3);
     // 0x418e4b..0x418e75: the 50 at 0 and the packet's `count` on top, which from the 51st overwrite the fields that
     // follow (also the +0x2138d just set) up to the end of the object; what goes past it is not written (Q-C1126).
+    // The 0.97 server's A0 announces its quests and carries no state (P-C171), and the original reads what its buffer
+    // had: here they are as the server creates them, not started.
+    constexpr std::uint8_t NotStarted = 0xff;
     quest.states.fill(0);
     for (std::size_t i = 0; i < std::min<std::size_t>(count, QuestObjectEnd); ++i)
-        SetQuestObjectByte(quest, world.Panels().delegated.quest, i, i < bytes.size() ? bytes[i] : 0);
+    {
+        const std::uint8_t missing = i < QuestStateBytes ? NotStarted : 0;
+        SetQuestObjectByte(quest, world.Panels().delegated.quest, i, i < bytes.size() ? bytes[i] : missing);
+    }
     // 0x418e77..0x418eaa: the first one that is not done, with what the copy left.
     std::int32_t first = 0;
     while (first < count && QuestStateOf(quest, world.Panels().delegated.quest, first) == QuestDone)

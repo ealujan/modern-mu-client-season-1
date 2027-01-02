@@ -29,6 +29,7 @@
 #include "Input/InputState.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
+#include "Network/Packet.h"
 #include "Network/PacketSerials.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
@@ -311,6 +312,22 @@ struct Harness
     GameScene scene;
     const Client::Input::InputState input;
 };
+
+// A synthetic 0x34-byte F3 03 in Lorencia, which the session's world with Data enters: the scene does not look at its
+// fields.
+void EnterLorencia(LoggedInSession& online)
+{
+    Client::Network::PacketSerials serials;
+    online.socket.reads = {Client::Tests::FromTheGameServer(
+        Client::Tests::Bytes({0xC1, 0x34, 0xF3, 0x03, 0x10, 0x20, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
+                              0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12,
+                              0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+                              0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x00, 0x00, 0x26, 0x27, 0x28, 0x29, 0x2A}),
+        serials)};
+    const auto entered = online.session.Poll();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    ASSERT_EQ(online.session.State(), SessionState::InWorld);
+}
 
 TEST(GameSceneTest, TheFirstStepSendsF303)
 {
@@ -807,18 +824,7 @@ TEST(GameSceneTest, TheWorldStateTurnsTheDrawingOn)
     ASSERT_TRUE(tested.scene.Enter().HasValue());
     tested.scene.Step(tested.input);
     ASSERT_EQ(online.session.State(), SessionState::EnteringWorld);
-    // A synthetic 0x34-byte reply in Lorencia, which the session's world with Data enters: the scene does not look at
-    // its fields.
-    Client::Network::PacketSerials serials;
-    online.socket.reads = {Client::Tests::FromTheGameServer(
-        Client::Tests::Bytes({0xC1, 0x34, 0xF3, 0x03, 0x10, 0x20, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
-                              0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12,
-                              0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
-                              0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x00, 0x00, 0x26, 0x27, 0x28, 0x29, 0x2A}),
-        serials)};
-    const auto entered = online.session.Poll();
-    ASSERT_TRUE(entered.HasValue()) << entered.Error();
-    ASSERT_EQ(online.session.State(), SessionState::InWorld);
+    ASSERT_NO_FATAL_FAILURE(EnterLorencia(online));
     tested.world.DrawingEnabled() = false;
     tested.States().movement.inputBlocked = true;
     tested.States().movement.warpCounter = 31;
@@ -830,6 +836,36 @@ TEST(GameSceneTest, TheWorldStateTurnsTheDrawingOn)
     EXPECT_EQ(tested.States().movement.warpCounter, 30);
     EXPECT_FALSE(tested.scene.HoldsTheLastFrame());
     ASSERT_EQ(tested.scene.Failure(), std::nullopt);
+}
+
+// 0x63693a: the game's entry asks for the hero's quests (C3 A0), which mark the third one done without talking to an
+// NPC. MuRet waits for the F3 03, because the server's load of the character clears what it had, and asks once.
+TEST(GameSceneTest, TheEntryAsksOnceForTheQuestsWhenTheServerAnswers)
+{
+    const auto world = std::make_unique<Client::Tests::DataWorld>();
+    LoggedInSession online(&world->resources);
+    ASSERT_NO_FATAL_FAILURE(ChooseSlotThree(online));
+    Harness tested(online.log, &online.session);
+    ASSERT_TRUE(tested.scene.Enter().HasValue());
+    tested.scene.Step(tested.input);
+    ASSERT_EQ(online.session.State(), SessionState::EnteringWorld);
+    online.socket.sent.clear();
+    tested.scene.Step(tested.input);
+    EXPECT_TRUE(online.socket.sent.empty());
+
+    ASSERT_NO_FATAL_FAILURE(EnterLorencia(online));
+    // The entry's wait goes on, so that the steps do not reach the terrain this harness does not have.
+    tested.States().movement.inputBlocked = true;
+    tested.States().movement.warpCounter = 40;
+    tested.scene.Step(tested.input);
+    tested.scene.Step(tested.input);
+
+    ASSERT_EQ(tested.scene.Failure(), std::nullopt);
+    Client::Network::PacketSerials serials;
+    const auto received = Client::Tests::AsTheGameServerReceives(online.socket.sent, serials);
+    EXPECT_EQ(std::ranges::count_if(received.packets, [](const Client::Network::Packet& packet)
+                                    { return packet.Opcode() == Client::Network::Opcode{0xa0}; }),
+              1);
 }
 
 // 0x636dc2..0x636ddb: with the world loaded, each step leaves the camera shake at its 0.2 (0x6b8854), in float;

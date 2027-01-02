@@ -255,10 +255,22 @@ TEST(CastleBattleProtocolTest, CrownDurationIsReadOnlyForResultsZeroAndTwo)
         const auto crown = std::get<Battle::CrownRegistration>(
             Read(Bytes({0xc1, 12, 0xb2, 0x15, result, 0xaa, 0xbb, 0xcc, 0x10, 0x32, 0x54, 0xfe})));
         EXPECT_EQ(crown.elapsed, 0xfe543210u);
-        EXPECT_EQ(ErrorReading(Bytes({0xc1, 5, 0xb2, 0x15, result})), ProtocolError::TooShort);
+        EXPECT_EQ(ErrorReading(Bytes({0xc1, 11, 0xb2, 0x15, result, 0, 0, 0, 1, 2, 3})), ProtocolError::TooShort);
     }
     for (const int result : {1, 3, 4, 255})
         EXPECT_TRUE(Battle::ReadCastleBattlePacket(PacketOf(Bytes({0xc1, 5, 0xb2, 0x15, result}))).HasValue());
+}
+
+// The server in use (MyDll) sends 0 and 2 in five bytes, without the time: the registration has just started or is
+// lost.
+TEST(CastleBattleProtocolTest, ACrownRegistrationOfFiveBytesHasNoTimeElapsed)
+{
+    for (const int result : {0, 2})
+    {
+        const auto crown = std::get<Battle::CrownRegistration>(Read(Bytes({0xc1, 5, 0xb2, 0x15, result})));
+        EXPECT_EQ(crown.result, result);
+        EXPECT_EQ(crown.elapsed, 0u);
+    }
 }
 
 TEST(CastleBattleProtocolTest, BattleStatusAndTimePreserveRawBytes)

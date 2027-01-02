@@ -343,10 +343,9 @@ Core::Expected<void, std::string> SelectionWorld::StepParticles(Kernel::WorldSta
             return Particles::StepParticlesChecked(
                 world.Particles(), random, std::cref(worldClock), &world.CurrentMap(), trigonometry, height,
                 Effects::ParticleOwnersAmong(world.Map().objects), Effects::ParticleActorActionsAmong(actors),
-                Effects::ParticleTextureHeightsOf(m_models), dynamicLighting,
-                Effects::ParticleActorHandsAmong(actors, world.HeroIndex()), Effects::ParticleOwnerBonesOf(world),
-                [&world](Audio::SoundId id) { world.RequestSound(id); }, Effects::ParticleOwnerStatesOf(world),
-                &m_sprites);
+                Effects::ParticleTextureHeightsOf(m_models), dynamicLighting, Effects::ParticleActorHandsAmong(actors),
+                Effects::ParticleOwnerBonesOf(world), [&world](Audio::SoundId id) { world.RequestSound(id); },
+                Effects::ParticleOwnerStatesOf(world), &m_sprites);
         });
     if (!stepped.HasValue())
         return Core::Unexpected(std::format("0x634315 → 0x5446e0: el paso de las partículas falla con error {}",

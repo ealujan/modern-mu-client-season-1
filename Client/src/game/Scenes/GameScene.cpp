@@ -33,6 +33,8 @@
 #include "Movement/GameMovementState.h"
 #include "Npc/NpcWindows.h"
 #include "Npc/NpcWindowState.h"
+#include "Quests/Out/QuestRequests.h"
+#include "Quests/QuestState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/FrameScript.h"
@@ -305,6 +307,18 @@ Core::Expected<void, std::string> FollowTheLostConnection(GameFrame& frame)
     return {};
 }
 
+// 0x63693a: the C3 A0 with which the entry asks for the hero's quests. The original sends it before the F3 03; here it
+// waits for the server's answer, whose load of the character clears what it had.
+void AskForTheQuests(GameFrame& frame)
+{
+    if (frame.questsAsked || frame.context.world == nullptr ||
+        frame.session->State() != FrontEnd::SessionState::InWorld)
+        return;
+    frame.questsAsked = true;
+    if (frame.context.world->States().quest.characterClass == Quests::QuestClassUnknown)
+        Quests::Out::RequestQuestList(frame.session->WorldSender());
+}
+
 Core::Expected<void, std::string> StepEntry(GameFrame& frame)
 {
     // 0x636838: only the first step of scene 5 writes the yaw, without resetting the other globals.
@@ -350,8 +364,11 @@ Core::Expected<void, std::string> StepEntry(GameFrame& frame)
             Kernel::ResetTheGuildTable(frame.context.world->GuildDirectory());
         }
     }
-    if (frame.sent || frame.session == nullptr)
+    if (frame.session == nullptr)
+        return {};
+    if (frame.sent)
     {
+        AskForTheQuests(frame);
         return {};
     }
     frame.sent = true;

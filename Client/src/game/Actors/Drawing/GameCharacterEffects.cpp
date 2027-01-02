@@ -975,8 +975,8 @@ Core::Expected<void, std::string> DrawTheRavenAttack(Kernel::DarkSpirit& spirit,
 // 0xffff), 0x4ee770(1, 0x5ac, 1, raven+0x1c, the character) with the raven's model (ECX, 0x5769ad8 + 0xc0 · 0xe0) on
 // mesh 1 of the scratch its 0x602e90 left in this draw (Actors/Drawing/VertexEffects.h: the 0x613/0xd joints from the
 // vertices toward the character, with it as owner) and 0x4164f0(0), the state and the distance counter at 0. Always,
-// +0x38d at 0. `meshes` is the raven's scratch if it was drawn (`drawn`); otherwise 0x4ee770 would read the last posed
-// model's, and it stops.
+// +0x38d at 0. `meshes` is the raven's scratch if it was drawn (`drawn`); if it was not, or the character is not in the
+// pool, the shout ends without joints.
 Core::Expected<void, std::string> EndTheShout(Kernel::DarkSpirit& spirit, std::span<const Models::SkinnedMesh> meshes,
                                               bool drawn, const GameRavenPass& pass)
 {
@@ -989,14 +989,9 @@ Core::Expected<void, std::string> EndTheShout(Kernel::DarkSpirit& spirit, std::s
                                                 "del grito del cuervo"));
         const auto actors = pass.world->Actors();
         const auto slot = static_cast<std::int16_t>(spirit.target3b0);
-        if (slot < 0 || static_cast<std::size_t>(slot) >= actors.size())
-            return Core::Unexpected(
-                std::format("0x418a77: el personaje {} de +0x3b0 del grito del cuervo no está en el pool", slot));
-        if (!drawn)
-            return Core::Unexpected(std::string("0x418a8c: sin el cuervo dibujado en este frame, 0x4ee770 lee el "
-                                                "scratch (0x5786f9c) del último modelo posado"));
+        const bool targetInThePool = slot >= 0 && static_cast<std::size_t>(slot) < actors.size();
         if (const Data::Models::Model* model = pass.models.Find(Tables::ModelIdOf(Assets::DarkSpiritModel));
-            model != nullptr)
+            drawn && targetInThePool && model != nullptr)
         {
             const VertexEffectCall call{.mesh = ShoutMesh,
                                         .type = ShoutEffects,

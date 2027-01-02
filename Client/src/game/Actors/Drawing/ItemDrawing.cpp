@@ -555,11 +555,10 @@ Core::Expected<void, std::string> DrawWornParts(Render::ModelBatch& batch, const
             continue;
         ItemPart part = *parts[k];
         const auto model = static_cast<std::int16_t>(part.model);
+        // 0x50d431: outside the records 0x60dbe0 zeroes the original writes +0x98, and 0x60cf70 reads and writes, past
+        // them (P-C352). Here it is a model with nothing to draw.
         if (model < 0 || model >= ZeroedModelRecords)
-            return Core::Unexpected(std::format("0x50d431: part {} of type {:#x} has the model {:#x}, outside the "
-                                                "records 0x60dbe0 zeroes: the original writes +0x98 and 0x60cf70 "
-                                                "reads and writes outside them (P-C352)",
-                                                k, owner.type, part.model));
+            continue;
         part.skin = SkinIndexOf(characterClass);
         if (Kernel::BaseClassOf(characterClass) == MaskedClass && k == HelmPart)
         {

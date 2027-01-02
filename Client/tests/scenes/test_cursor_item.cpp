@@ -37,6 +37,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Picking up, dropping and equipping the cursor item (CL8 milestone 4; 06 § El inventario, "El ítem del cursor"): the
@@ -219,9 +220,9 @@ protected:
     InventoryServices services;
 };
 
-// 0x5ca2af..0x5ca2fd: _ftol of (mouse − corner) · 0.05f − size · 0.5f + 0.5f truncates toward 0, so up to a whole cell
-// left of or above the grid still gives column or row 0.
-TEST_F(CursorItemTest, TheCellUnderTheMouseTruncatesTowardZero)
+// 0x5ca2af..0x5ca2fd: _ftol of (mouse − corner) · 0.05f − size · 0.5f + 0.5f. It truncates toward 0, which in the
+// original gave column or row 0 up to a whole cell left of or above the grid (Q-C476): out of the grid is no cell.
+TEST_F(CursorItemTest, OutOfTheGridThereIsNoCellUnderTheMouse)
 {
     const Client::Items::ItemFootprint one{.width = 1, .height = 1};
     const Client::Items::ItemFootprint tall{.width = 1, .height = 3};
@@ -232,9 +233,20 @@ TEST_F(CursorItemTest, TheCellUnderTheMouseTruncatesTowardZero)
     EXPECT_EQ(cell.row, 5);
     EXPECT_EQ(Client::Items::CellUnderTheMouse(MouseX(4, 1), MouseY(2, 3), Left, Top, tall).row, 2);
     EXPECT_EQ(Client::Items::CellUnderTheMouse(MouseX(6, 2), MouseY(6, 2), Left, Top, wide).column, 6);
-    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left - 5, Top, Left, Top, one).column, 0);
-    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left - 15, Top, Left, Top, one).column, 0);
-    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left - 25, Top, Left, Top, one).column, -1);
+    // The first cell starts at the corner, also for an item of two cells, whose middle is what follows the mouse.
+    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left, Top, Left, Top, one).column, 0);
+    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left, Top, Left, Top, wide).column, 0);
+    EXPECT_EQ(Client::Items::CellUnderTheMouse(Left, Top, Left, Top, wide).row, 0);
+    for (const std::int32_t out : {1, 15, 25})
+    {
+        SCOPED_TRACE(out);
+        const auto toTheLeft = Client::Items::CellUnderTheMouse(Left - out, Top, Left, Top, one);
+        EXPECT_LT(toTheLeft.column, 0);
+        EXPECT_EQ(toTheLeft.row, 0);
+        const auto above = Client::Items::CellUnderTheMouse(Left, Top - out, Left, Top, one);
+        EXPECT_EQ(above.column, 0);
+        EXPECT_LT(above.row, 0);
+    }
 }
 
 // 0x5c9b40: every cell of the footprint inside the grid and empty; otherwise, the same stackable type in the top-left
@@ -806,27 +818,58 @@ TEST_F(CursorItemTest, PickingUpFromTheEquipmentEmptiesThePlace)
     EXPECT_EQ(world.Cursor().count, 0);
 }
 
-// 0x5c35ad: mark 3 if a requirement is missing (+0x26 against strength, Q-C475) and 2 otherwise, the label item and
-// its help's corner in the middle of the slot.
+// 0x5c35ad: mark 3 if a requirement is missing and 2 otherwise, the label item and its help's corner in the middle of
+// the slot. Each requirement asks its own stat: the original asked the strength for the leadership and forgot the
+// vitality and the level (Q-C475, fixed).
 TEST_F(CursorItemTest, HoveringTheEquipmentMarksWhatTheHeroCannotUse)
 {
-    ItemState& helm = world.OwnCharacter().equipment[HeadSlot];
-    helm = Invented(Helm);
-    helm.requiredLeadership = 20;
-    world.OwnCharacter().strength = 10;
-
-    Client::Items::HoverTheEquipment(Moves(), HeadSlot, 300, 46, 40.0f);
-
-    EXPECT_EQ(helm.warning, 3);
+    using Record = Client::Kernel::OwnCharacterRecord;
+    struct Case
+    {
+        std::string_view name;
+        std::uint16_t ItemState::*required;
+        std::uint16_t Record::*stat;
+        // What the items add; the level has none.
+        std::uint16_t Record::*bonus;
+    };
+    constexpr std::array Cases{
+        Case{"strength", &ItemState::requiredStrength, &Record::strength, &Record::word2a},
+        Case{"agility", &ItemState::requiredAgility, &Record::agility, &Record::word2c},
+        Case{"energy", &ItemState::requiredEnergy, &Record::energy, &Record::word30},
+        Case{"vitality", &ItemState::requiredVitality, &Record::vitality, &Record::word2e},
+        Case{"leadership", &ItemState::requiredLeadership, &Record::leadership, &Record::word36},
+        Case{"level", &ItemState::requiredLevel, &Record::level, nullptr},
+    };
+    Record& own = world.OwnCharacter();
+    ItemState& helm = own.equipment[HeadSlot];
+    const auto mark = [&]
+    {
+        Client::Items::HoverTheEquipment(Moves(), HeadSlot, 300, 46, 40.0f);
+        return helm.warning;
+    };
+    for (const Case& probe : Cases)
+    {
+        SCOPED_TRACE(probe.name);
+        for (const Case& other : Cases)
+            own.*other.stat = 100;
+        helm = Invented(Helm);
+        helm.*probe.required = 20;
+        own.*probe.stat = 10;
+        EXPECT_EQ(mark(), 3);
+        own.*probe.stat = 20;
+        EXPECT_EQ(mark(), 2);
+        if (probe.bonus == nullptr)
+            continue;
+        own.*probe.stat = 10;
+        own.*probe.bonus = 10;
+        EXPECT_EQ(mark(), 2);
+        own.*probe.bonus = 0;
+    }
     EXPECT_EQ(world.GameUi().hoveredItem.place, Client::Ui::HoveredItem::Place::Equipment);
     EXPECT_EQ(world.GameUi().hoveredItem.index, HeadSlot);
     EXPECT_EQ(world.States().items.hoveredCopy.id, Helm);
     EXPECT_EQ(world.GameUi().skillTooltipX, 320);
     EXPECT_EQ(world.GameUi().skillTooltipY, 46);
-
-    world.OwnCharacter().strength = 20;
-    Client::Items::HoverTheEquipment(Moves(), HeadSlot, 300, 46, 40.0f);
-    EXPECT_EQ(helm.warning, 2);
 }
 
 // 0x5df449..0x5df58b: what cannot be dropped warns with 269 and goes back; the boxes, with 1915; the jewel bundles,
@@ -1197,17 +1240,34 @@ TEST_F(CursorItemTest, MoveHeroSendsTheLeftWeaponToTheRight)
     EXPECT_EQ(outside.sent.size(), 1u);
 }
 
-// 0x5bd750 → 0x561840 → 0x5579e0 (Q-C477): removing a hand of another class closes the record twice (0x5bd750 and
-// 0x5579e0) and warns with 251 and type 2.
-TEST_F(CursorItemTest, RemovingAHandOfAnotherClassWarnsThatThereAreNoArrows)
+// 0x5bd750 → 0x561840 → 0x5579e0: removing a hand of who shoots nothing closes the record twice (0x5bd750 and 0x5579e0)
+// and says nothing. The original warned that there were no arrows (Q-C477, fixed).
+TEST_F(CursorItemTest, RemovingAHandWithoutABowSaysNothing)
 {
-    world.OwnCharacter().characterClass = DarkKnight;
-    world.OwnCharacter().equipment[0] = Invented(Sword);
-    const CrtRandom expected = Advanced(random, 2 * Own);
+    for (const auto& [characterClass, hand] : {std::pair{DarkKnight, Sword}, std::pair{Elf, Sword}})
+    {
+        SCOPED_TRACE(static_cast<int>(characterClass));
+        world.OwnCharacter().characterClass = characterClass;
+        world.OwnCharacter().equipment[0] = Invented(hand);
+        const CrtRandom expected = Advanced(random, 2 * Own);
+
+        ASSERT_TRUE(Client::Items::RemoveInventoryItem(Moves(), 0).HasValue());
+
+        EXPECT_EQ(random.State(), expected.State());
+        EXPECT_TRUE(outside.messages.empty());
+        EXPECT_TRUE(outside.sent.empty());
+    }
+}
+
+// With a bow left without its last arrows, the elf is told: 251 with type 2.
+TEST_F(CursorItemTest, RemovingTheLastArrowsOfABowWarnsThatThereAreNoMore)
+{
+    world.OwnCharacter().characterClass = Elf;
+    world.OwnCharacter().equipment[0] = Invented(Arrows);
+    world.OwnCharacter().equipment[1] = Invented(Bow);
 
     ASSERT_TRUE(Client::Items::RemoveInventoryItem(Moves(), 0).HasValue());
 
-    EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(outside.messages, std::vector<std::size_t>{NoArrowsText});
     EXPECT_EQ(outside.messageTypes, std::vector<std::int32_t>{2});
     EXPECT_TRUE(outside.sent.empty());
@@ -1273,7 +1333,7 @@ TEST_F(CursorItemTest, AnElfWithACrossbowTakesTheBoltsIntoTheLeftHand)
 
 // Without what it looks for, 251; with the cursor taken, 0x561840 closes its access and does nothing else. With the
 // record closed by everyone, the hands are what 0x561840's close left (Q-C202): with this series neither is a ranged
-// weapon and nothing moves. Without bow or crossbow there is nothing to look for (Q-C772), whatever the bag holds.
+// weapon and nothing moves. Without bow or crossbow nobody waits for arrows (Q-C477, Q-C772): no search, no warning.
 TEST_F(CursorItemTest, TheArrowsWarnWithoutAnythingToEquip)
 {
     world.OwnCharacter().characterClass = Elf;
@@ -1309,8 +1369,7 @@ TEST_F(CursorItemTest, TheArrowsWarnWithoutAnythingToEquip)
     ASSERT_TRUE(unarmed.HasValue()) << unarmed.Error();
     EXPECT_EQ(Cell(0, 0).id, Arrows);
     EXPECT_TRUE(outside.sent.empty());
-    EXPECT_EQ(outside.messages.size(), 2u);
-    EXPECT_EQ(outside.messages.back(), NoArrowsText);
+    EXPECT_EQ(outside.messages.size(), 1u);
 }
 
 // 0x561aed and 0x561b13..0x561bcd: with the record closed by everyone, 0x561840 reads the hands its own close left,

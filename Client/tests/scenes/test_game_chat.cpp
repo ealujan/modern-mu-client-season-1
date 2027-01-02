@@ -1372,10 +1372,9 @@ TEST_F(GameChat, WithTheFieldClosedEnterSaysTheSerialEdit)
     EXPECT_EQ(Input().dialogEdit.text.Value(), "AB12");
 }
 
-// 0x4b5616 and 0x4b8888: with 0x77f3b6b set and 0x78abb00 at another value (a 94 of another type over the input,
-// Q-C1346), Enter sets the chosen field to 0 and nothing more: it does not say, does not empty the buffer and does not
-// close the field.
-TEST_F(GameChat, AStuckSerialEntrySwallowsEnter)
+// 0x4b5616 and 0x4b8888: 0x77f3b6b left on by a 94 of another type over the serial number input (0x78abb00 at another
+// value) is over with the next Enter, which says what was typed and closes the field (Q-C1346, fixed).
+TEST_F(GameChat, ASerialEntryLeftBehindDoesNotSwallowEnter)
 {
     world.Panels().field78abb00 = 1;
     world.SerialEntry() = true;
@@ -1383,14 +1382,14 @@ TEST_F(GameChat, AStuckSerialEntrySwallowsEnter)
     ASSERT_TRUE(world.GameUi().chatOpen);
     Input().field = 1;
     Input().focus = Client::Ui::ChatFocus::Message;
-    const auto before = random.State();
     ASSERT_TRUE(Type("\r").HasValue());
-    EXPECT_TRUE(sent.empty());
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(Decode(sent[0]).text, "hola");
     EXPECT_EQ(Input().field, Client::Ui::MessageField);
-    EXPECT_TRUE(world.GameUi().chatOpen);
-    EXPECT_EQ(std::string_view(Input().messageBuffer.data()), "hola");
-    EXPECT_EQ(Input().message.text.Value(), "hola");
-    EXPECT_EQ(random.State(), before);
+    EXPECT_FALSE(world.GameUi().chatOpen);
+    EXPECT_EQ(Input().messageBuffer[0], '\0');
+    EXPECT_EQ(Input().message.text.Value(), "");
+    EXPECT_FALSE(world.SerialEntry());
 }
 
 // A command that is handled (/1) sends nothing and does not bring back the old area, but closes the field.

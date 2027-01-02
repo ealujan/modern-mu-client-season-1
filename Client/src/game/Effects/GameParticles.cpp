@@ -357,7 +357,8 @@ Core::Expected<void, std::string> DrawGameParticles(Render::ModelBatch& batch, P
     {
         const Particles::ParticleDrawingFailure& failure = drawn.Error();
         return Core::Unexpected(
-            std::format("0x637558 → 0x548550: el dibujo se corta en el lugar {}: error {}, fase {}{}", failure.slot,
+            std::format("0x637558 → 0x548550: el dibujo se corta en el lugar {} (el {:#x}/{}): error {}, fase {}{}",
+                        failure.slot, particles.All()[failure.slot].type, particles.All()[failure.slot].subtype,
                         static_cast<unsigned>(failure.error.reason), static_cast<unsigned>(failure.error.phase),
                         failure.error.backendError ? ": " + Core::ErrorText(failure.error.backendError) : ""));
     }

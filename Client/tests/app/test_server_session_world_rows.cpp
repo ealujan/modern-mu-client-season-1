@@ -30,6 +30,7 @@
 #include "support/BareWorld.h"
 #include "support/Bytes.h"
 #include "support/FakeSocket.h"
+#include "support/ItemFiles.h"
 #include "support/NetworkPrinters.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
@@ -570,9 +571,9 @@ TEST(ServerSessionTest, TheKillsAndTheDeathAreReadAndTheClearOnesAreReported)
     EXPECT_NE(tested.session.State(), SessionState::Failed);
 }
 
-// 07 Q-C1240: with GameServer 0.97 the 22 (an 8-byte C3), the 23 without pkt[4] and the one-byte 2C do not carry what
-// the client reads, but 0x4d0cc0, 0x4d10d0 and 0x4de500 release their wait on every path: their rows warn that they
-// cannot be read and release only that. The 20 with 9-byte entries writes nothing fixed. The values are made up.
+// 07 Q-C1240: with GameServer 0.97 the 22 (an 8-byte C3), the 23 without pkt[4] and a 2C without its byte do not carry
+// what the client reads, but 0x4d0cc0, 0x4d10d0 and 0x4de500 release their wait on every path: their rows warn that
+// they cannot be read and release only that. The 20 with 9-byte entries writes nothing fixed. The values are made up.
 TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
 {
     const auto world = std::make_unique<BareWorld>();
@@ -586,7 +587,7 @@ TEST(ServerSessionTest, TheShortFloorItemRepliesStillReleaseTheirWaits)
     world->world.Cursor().item.occupied = 1;
     tested.socket.reads = {
         Join({FromTheGameServer(Bytes({0xc1, 0x08, 0x22, 0x0c, 0x00, 0x18, 0x2c, 0}), tested.gameServerSends),
-              Bytes({0xc1, 0x04, 0x23, 0x01}), Bytes({0xc1, 0x03, 0x23}), Bytes({0xc1, 0x04, 0x2c, 0x23}),
+              Bytes({0xc1, 0x04, 0x23, 0x01}), Bytes({0xc1, 0x03, 0x23}), Bytes({0xc1, 0x03, 0x2c}),
               Bytes({0xc2, 0x00, 0x0e, 0x20, 1, 0x00, 0x05, 130, 120, 0x00, 0x18, 0x2c, 0, 0})})};
     const auto polled = tested.session.Poll();
     ASSERT_TRUE(polled.HasValue()) << polled.Error();
@@ -623,6 +624,44 @@ TEST(ServerSessionTest, TheShortZenOfThe22ReachesTheWorld)
     EXPECT_EQ(tested.CountLogged(LogLevel::Debug, "el 22 con el zen llegó corto"), 1u);
     EXPECT_EQ(world->world.OwnCharacter().zen, 100000u);
     EXPECT_EQ(world->world.States().items.floor.pendingPickUp, -1);
+}
+
+// GCUserChaosBoxSend of the GameServer 0.97 (C2 31 03 with five bytes an entry) after a mix that failed: the box holds
+// what the server says and not what was there. The item is made up.
+TEST(ServerSessionTest, TheChaosBoxOfTheOlderServerReachesTheWorld)
+{
+    const auto world = std::make_unique<BareWorld>();
+    world->ReadyForTransitions();
+    // The jewel 13 of the group 14, one cell: 0x1cd in the server's nine bits.
+    constexpr std::uint16_t Bless = 0x1c0d;
+    const auto items = Client::Tests::ItemTableOf({{Bless, 1, 1, 0xff}});
+    world->resources.items = &items;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    tested.socket.reads = {Bytes({0xc2, 0x00, 0x0b, 0x31, 3, 1, 9, 0xcd, 0x00, 0x01, 0x80})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
+    EXPECT_EQ(world->world.NpcGrids().chaosBox.at(9).id, Bless);
+}
+
+// The GameServer 0.97's C1 04 2C (0x47d810): two points of agility, with the box and the wait of the use released.
+TEST(ServerSessionTest, TheFruitOfTheOlderServerAddsItsPoints)
+{
+    const auto world = std::make_unique<BareWorld>();
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    const auto texts = Client::Tests::MakeTextTable({{167, "agilidad"}, {379, "%s %d %s"}, {1412, "crea"}});
+    world->resources.texts = &texts;
+    world->world.OwnCharacter().agility = 100;
+    world->world.GameUi().field5767954 = 5;
+    tested.socket.reads = {Bytes({0xc1, 0x04, 0x2c, 0x22})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "no se puede leer"), 0u);
+    EXPECT_EQ(world->world.OwnCharacter().agility, 102);
+    EXPECT_EQ(world->world.GameUi().field5767954, 0);
 }
 
 // The F3 06's reply (0x4d3200, 0x4e30cd in the F3 sub-dispatcher) is read by its row; a short one, a warning.

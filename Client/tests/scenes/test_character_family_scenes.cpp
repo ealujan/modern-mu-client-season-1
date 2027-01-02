@@ -174,13 +174,12 @@ const std::vector<std::vector<std::string>>& TheTwinsOf(FamilyWindow window)
         {"junto-sin-empezar", "junto-respuestas-3x2"},
         {"junto-condicion-fallida", "junto-respuestas-1x2"},
         {"junto-hecha", "junto-respuestas-1x1"},
-        // The red hover needs the mouse in the answers' column (x + 0x6a) and the answer's rows: past the edge, or on
-        // a row below the last, it draws nothing (Q-C870, Q-C871).
-        {"solo-respuestas-4x2", "solo-respuesta-encima-lejos", "solo-respuesta-encima-borde"},
-        {"junto-respuestas-4x2", "junto-respuesta-encima-lejos", "junto-respuesta-encima-borde"},
-        // The truncating division: 10 above the first answer is the first.
-        {"solo-respuesta-0-encima", "solo-respuesta-encima-arriba"},
-        {"junto-respuesta-0-encima", "junto-respuesta-encima-arriba"},
+        // An answer is red with the mouse on its row, as wide as the window: past the window's edge or above the first
+        // answer, none.
+        {"solo-respuestas-4x2", "solo-respuesta-encima-lejos", "solo-respuesta-encima-arriba"},
+        {"junto-respuestas-4x2", "junto-respuesta-encima-lejos", "junto-respuesta-encima-arriba"},
+        {"solo-respuesta-0-encima", "solo-respuesta-encima-borde"},
+        {"junto-respuesta-0-encima", "junto-respuesta-encima-borde"},
         // The list ignores the state 3, and the button's help starts at its first unit.
         {"solo-lista-0", "solo-lista-estado-3"},
         {"junto-lista-0", "junto-lista-estado-3"},
@@ -1066,32 +1065,37 @@ std::vector<Stretch> TheAnswerStretches()
            {OnUnit(Gesture::Hover, AnswersColumn, AnswersTop + 5, "over-1"),
             OnUnit(Gesture::Hover, AnswersColumn, AnswersTop + AnswerStep + 5, "over-2"),
             OnUnit(Gesture::Hover, AnswersColumn, AnswersTop + 2 * AnswerStep + 5, "over-3"), Idle()});
-    // The rows 1 to 17 pixels above the first answer are the first (Q-C870), 18 above is not.
-    for (const int above : {1, 10, 17, 18})
+    // The first answer starts at its first unit: the one above is the text's.
+    for (const int above : {0, 1, 18})
     {
         answer(std::format("answer-{}-above-the-first", above), Start::QuestDialog, 5000,
                {OnUnit(Gesture::Left, AnswersColumn, AnswersTop - above, std::format("{}-above", above)), Idle()});
     }
-    // The column of the answers is 0x6a either side of 0x236 (Q-C871), whatever the window's place: the lower edge
-    // is at 460 (the upper is past the canvas), alone and beside the character.
+    // An answer is as wide as the window, alone and beside the character.
+    constexpr int WindowWidth = 190;
     for (const bool beside : {false, true})
     {
         const Start start = beside ? Start::QuestDialogBeside : Start::QuestDialog;
         const std::string place = beside ? "beside" : "alone";
-        for (const int x : {459, 460, 461})
+        const int corner = beside ? QuestBeside : QuestAlone;
+        for (const auto& [edge, x] : {std::pair{"left", corner}, std::pair{"right", corner + WindowWidth - 1}})
         {
-            answer(std::format("answers-column-{}-x-{}", place, x), start, 5000,
-                   {OnUnit(Gesture::Left, x, AnswersTop + 5, std::format("answer-at-{}", x)), Idle()});
+            answer(std::format("answer-1-{}-{}-edge", place, edge), start, 5000,
+                   {OnUnit(Gesture::Left, x, AnswersTop + 5, std::format("answer-1-{}", edge)), Idle()});
         }
         answer(std::format("answers-hovered-{}", place), start, 5000,
-               {OnUnit(Gesture::Hover, 470, AnswersTop + 5, "over-1-at-470"),
-                OnUnit(Gesture::Hover, 640 - 1, AnswersTop + AnswerStep + 5, "over-2-at-the-right-edge"), Idle()});
+               {OnUnit(Gesture::Hover, corner + 20, AnswersTop + 5, "over-1"),
+                OnUnit(Gesture::Hover, corner + WindowWidth - 1, AnswersTop + AnswerStep + 5, "over-2-at-the-edge"),
+                Idle()});
         answer(std::format("answer-1-{}", place), start, 5000,
-               {OnUnit(Gesture::Left, AnswersColumn, AnswersTop + 5, "answer-1"), Idle()});
+               {OnUnit(Gesture::Left, corner + 50, AnswersTop + 5, "answer-1"), Idle()});
         answer(std::format("close-{}", place), start, 5000,
                {OnUnit(Gesture::Hover, (beside ? QuestBeside : QuestAlone) + 30, 405, "close-help"),
                 OnUnit(Gesture::Left, (beside ? QuestBeside : QuestAlone) + 30, 405, "close"), Idle()});
     }
+    // Beside the character, its window is past the answers.
+    answer("answers-beside-past-the-right-edge", Start::QuestDialogBeside, 5000,
+           {OnUnit(Gesture::Left, QuestBeside + WindowWidth + 10, AnswersTop + 5, "over-the-character"), Idle()});
     // The finish button with every item sends the A2; with one missing, nothing.
     constexpr int FinishTop = 355;
     for (const bool beside : {false, true})
@@ -1119,10 +1123,9 @@ std::vector<Stretch> TheAnswerStretches()
     return stretches;
 }
 
-// Q-C870 and Q-C871: the answers are clicked in their screen column (460 to 672), whatever the window's place, so
-// beside the character they are drawn at 260 and clicked over the character window; and a press 1 to 17 units above
-// the first answer is the first answer's.
-TEST_F(CharacterScenesTest, TheAnswersKeepTheirQuirks)
+// Beside the character the answers are clicked where they are drawn, not over the character's window (Q-C871); and
+// above the first one there is no answer (Q-C870).
+TEST_F(CharacterScenesTest, TheAnswersAreClickedWhereTheyAreDrawn)
 {
     const std::vector<Stretch> all = TheAnswerStretches();
     const auto sends = [this, &all](std::string_view name)
@@ -1132,10 +1135,15 @@ TEST_F(CharacterScenesTest, TheAnswersKeepTheirQuirks)
         return found != all.end() && SentInTheFrames(PlayedStretch(*found), "c105a20001");
     };
 
-    EXPECT_FALSE(sends("answers-column-beside-x-459"));
-    EXPECT_TRUE(sends("answers-column-beside-x-460"));
-    EXPECT_TRUE(sends("answer-1-beside"));
-    EXPECT_TRUE(sends("answer-17-above-the-first"));
+    for (const std::string_view place : {"alone", "beside"})
+    {
+        EXPECT_TRUE(sends(std::format("answer-1-{}", place)));
+        EXPECT_TRUE(sends(std::format("answer-1-{}-left-edge", place)));
+        EXPECT_TRUE(sends(std::format("answer-1-{}-right-edge", place)));
+    }
+    EXPECT_FALSE(sends("answers-beside-past-the-right-edge"));
+    EXPECT_TRUE(sends("answer-0-above-the-first"));
+    EXPECT_FALSE(sends("answer-1-above-the-first"));
     EXPECT_FALSE(sends("answer-18-above-the-first"));
 }
 
@@ -1302,8 +1310,7 @@ protected:
     }
 };
 
-// In the dialog the game spends for the answers any click over the last of them, alone in the window's whole height
-// (Q-C870), so its document has the cross in the foot there.
+// In the dialog its document has the cross in the foot, under the last answer.
 TEST_F(ExampleQuestPetScenesTest, TheQuestsCloseButtonClosesTheWindow)
 {
     constexpr std::string_view Closed = "c10331";

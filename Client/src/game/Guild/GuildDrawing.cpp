@@ -110,31 +110,36 @@ constexpr std::array<std::size_t, GuildPositionsButtonCount> PositionsButtonText
 using Math::F32;
 using Math::Truncate;
 
-// 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival; with none, EAX stays at 0 (0x5a78ba).
-std::int32_t MarkOf(const GuildState& guild, std::string_view rival)
+// 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival. With none, nothing: the original drew entry 0's, the
+// first guild that the client saw (Q-C1285, fixed).
+std::optional<std::int32_t> MarkOf(const GuildState& guild, std::string_view rival)
 {
     for (std::size_t index = 0; index < RivalSearched; ++index)
     {
         if (Core::UpToNul(guild.table[index].guildName) == rival)
             return static_cast<std::int32_t>(index);
     }
-    return 0;
+    return std::nullopt;
 }
 } // namespace
 
 namespace
 {
-// One side of a score: 0x5f16a0(index, 1)'s slot, then the score and the name, each measured as 0x554180 does.
-Core::Expected<void, std::string> FillTheSide(Ui::GameHudContext& context, const GuildState& guild, std::int32_t mark,
-                                              std::string_view score, std::string_view name, bool blue,
-                                              GuildWarSide& side)
+// One side of a score: 0x5f16a0(index, 1)'s slot, if its guild is known, then the score and the name, each measured as
+// 0x554180 does.
+Core::Expected<void, std::string> FillTheSide(Ui::GameHudContext& context, const GuildState& guild,
+                                              std::optional<std::int32_t> mark, std::string_view score,
+                                              std::string_view name, bool blue, GuildWarSide& side)
 {
     context.hud.textColors.text = blue ? BlueText : RedText;
     const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
-    auto slot = context.guildMarks->Upload(guild, mark, true);
-    if (!slot.HasValue())
-        return Core::Unexpected(std::move(slot).Error());
-    side.markSource = slot.Value();
+    if (mark)
+    {
+        auto slot = context.guildMarks->Upload(guild, *mark, true);
+        if (!slot.HasValue())
+            return Core::Unexpected(std::move(slot).Error());
+        side.markSource = slot.Value();
+    }
     Ui::WindowDrawing::KeepTheMeasure(context, score, 0);
     // 0x5a79b0: 0x5542f0(…, 0, 1, 0) is 0x554180's mode 1 and measures the same as the 0x5a79ba measure that follows.
     Ui::WindowDrawing::KeepTheMeasure(context, shown, 0);

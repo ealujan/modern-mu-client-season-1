@@ -45,6 +45,7 @@
 #include "Ui/GameUiState.h"
 #include "Tables/MacroFile.h"
 #include "Ui/MessageArea.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowSends.h"
@@ -130,6 +131,7 @@ constexpr std::int32_t PartyRequestDialog = 0x77;
 // 0x62a878 and 0x62c567: dialog 0x7d (CL9 milestone 8), the master's number to kick a member, disband the guild or
 // leave it (C1 53).
 constexpr std::int32_t LeaveNumberDialog = 0x7d;
+constexpr std::int32_t WarehouseNumberDialog = 0x95;
 constexpr std::int32_t YesLeft = 0xea;
 constexpr std::int32_t NoLeft = 0x14e;
 constexpr std::int32_t NarrowYesLeft = 0x143;
@@ -208,7 +210,7 @@ constexpr auto Routes = std::to_array<DialogRoute>({
     {0x9b, DialogStep::Buttons, "0x62d756", ""},
     {0x71, DialogStep::Cut, "0x62a810", "CL9.4"},
     {LeaveNumberDialog, DialogStep::YesNo, "0x62a810", ""},
-    {0x95, DialogStep::YesNo, "0x62a7f7", ""},
+    {WarehouseNumberDialog, DialogStep::YesNo, "0x62a7f7", ""},
     {0x76, DialogStep::Cut, "0x62a7f7", "CL9.4"},
     {Ui::IgnoredOverChaosCastle, DialogStep::YesNo, "0x62a7f7", ""},
     {PartyRequestDialog, DialogStep::YesNo, "0x62a7f7", ""},
@@ -835,8 +837,7 @@ void ClearTheTypedNumber(Ui::ChatInputState& input)
 
 // 0x62a878..0x62b38d, 0x7d's yes: with 0x6c7b8c at 1, GetText of the number EDIT ([0x5763508]) into 0x7798bf8 (0xff)
 // and SetText(0); the C1 17 53 with the ten bytes of slot 0x6d5e2c of 0x787a5e8 (of 0xe) and the ten of 0x7798bf8,
-// with the XOR32 and in clear through the socket (no rand()), and those ten bytes and their length at 0. The EDIT
-// stays shown and focused (Q-C1295).
+// with the XOR32 and in clear through the socket (no rand()), and those ten bytes and their length at 0.
 Core::Expected<void, std::string> SendTheLeave(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     auto requests = RequestsOf(context, "0x62a878");
@@ -866,6 +867,14 @@ Core::Expected<void, std::string> SendTheLeave(const Ui::GameUiContext& context,
     requests.Value()->SendGuildPacket(Protocol::Guild::WriteLeave(name, number));
     ClearTheTypedNumber(input);
     return {};
+}
+
+// The number EDIT when its dialog closes: empty, hidden and without the keyboard. The original left it shown and
+// focused, and the no did not empty it (Q-C1295, fixed).
+void PutTheNumberFieldAway(Ui::ChatInputState& input)
+{
+    Ui::ClearTheNumberField(input);
+    Ui::ShowTheNumberField(input, Ui::HiddenWindow);
 }
 
 // 0x62b39c (0x7f's yes) and 0x62c5c2 (the no): the answer to the 61's war request, the C1 04 61 [1 or 0] with the
@@ -905,7 +914,7 @@ Core::Expected<void, std::string> AnswerYes(const Ui::GameUiContext& context, co
 {
     if (id == LeaveNumberDialog)
         return SendTheLeave(context, states);
-    if (id == 0x95)
+    if (id == WarehouseNumberDialog)
         return SendTheWarehouseConfirmation(context);
     if (id == Ui::IgnoredOverChaosCastle)
         return AnswerTheWar(context, true);
@@ -924,16 +933,19 @@ Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context,
         return InBox(context, ClickBoxOf(context, states, zone, -1,
                                          {.x = left, .y = YesNoTop, .width = width, .height = YesNoBottom - YesNoTop}));
     };
-    const auto narrowYes = id == 0x7d || id == 0x95;
+    const auto asksForANumber = [&id] { return id == LeaveNumberDialog || id == WarehouseNumberDialog; };
+    const bool narrowYes = asksForANumber();
     if (inButton("si-clic", narrowYes ? NarrowYesLeft : YesLeft, narrowYes ? NarrowWidth : YesNoWidth) && click)
     {
         click = false;
         if (auto said = AnswerYes(context, states, id); !said.HasValue())
             return said;
+        if (asksForANumber())
+            PutTheNumberFieldAway(context.world.ChatInput());
         CloseTheDialog(context.world);
         id = context.world.Dialogs().current;
     }
-    const bool narrowNo = id == 0x71 || id == 0x7d || id == 0x95;
+    const bool narrowNo = id == 0x71 || asksForANumber();
     if (inButton("no-clic", narrowNo ? NarrowNoLeft : NoLeft, narrowNo ? NarrowWidth : YesNoWidth) && click)
         click = false;
     else if (!escape)
@@ -941,9 +953,12 @@ Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context,
     if (const auto other = std::ranges::find(OtherNoCases, id, &OtherNoCase::id); other != OtherNoCases.end())
         return Core::Unexpected(
             std::format("0x62c560: el no del diálogo {:#x} ({}) es {} (08 P-C363)", id, other->address, other->owner));
-    // 0x62c567: 0x7d's no clears 0x7798bf8's number, but not the EDIT (Q-C1295).
-    if (id == LeaveNumberDialog || id == 0x95)
+    // 0x62c567: 0x7d's no clears 0x7798bf8's number.
+    if (asksForANumber())
+    {
         ClearTheTypedNumber(context.world.ChatInput());
+        PutTheNumberFieldAway(context.world.ChatInput());
+    }
     // 0x62c5c2: 0x7f's no sends the C1 04 61 00 and leaves the guild without war or rival (0x4c1800, which it calls
     // twice at 0x62c854 and 0x62c86a; the second changes nothing).
     if (id == Ui::IgnoredOverChaosCastle)
@@ -960,8 +975,9 @@ Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context,
     CloseTheDialog(context.world);
     return {};
 }
-// 0x62601e..0x6260d0: inclusive edges, without sound, MouseUpdateTime or consuming the click. Its box, 18 units above
-// the button's art, is the document's "aceptar-clic".
+
+// 0x62601e..0x6260d0: inclusive edges, without sound or MouseUpdateTime. Its box, 18 units above the button's art, is
+// the document's "aceptar-clic". The original did not consume the click, and the hero walked with it (Q-C454, fixed).
 void StepTheWarOutcome(const Ui::GameUiContext& context, const Events::EventsState& events)
 {
     constexpr Ui::Rect Original{285, 262, 70, 20};
@@ -970,6 +986,8 @@ void StepTheWarOutcome(const Ui::GameUiContext& context, const Events::EventsSta
     if (!context.world.Mouse().pendingClick || context.mouseX < box.x || context.mouseX > box.x + box.width ||
         context.mouseY < box.y || context.mouseY > box.y + box.height)
         return;
+    context.world.Mouse().pendingClick = false;
+    context.world.Mouse().leftHeld = false;
     context.world.GuildBattle().guildWarOutcome = {};
     context.world.GuildBattle().timeValue = 0;
     Ui::PushDialog(context.world.Dialogs(), 0);

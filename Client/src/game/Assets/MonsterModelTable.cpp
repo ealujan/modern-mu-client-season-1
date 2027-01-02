@@ -617,6 +617,10 @@ constexpr MonsterModelOp Ops36[]{
     {.kind = O::Sound, .value = 0x178, .path = "Sound\\mDrakanAttack1.wav"},
     {.kind = O::Sound, .value = 0x179, .path = "Sound\\mDrakanDie.wav"},
     {.kind = O::SoundTable, .model = 0x188, .sounds = {0xa5, 0xa5, 0xa6, 0xa6, 0xa7, -1, -1, -1, -1, -1}},
+    // 0x5149ce..0x514a45: written by the creation of the Drakans, 73 and 75, the only ones with this model.
+    {.kind = O::MeshShine, .model = 0x188, .index = 0, .value = 0},
+    {.kind = O::MeshShine, .model = 0x188, .index = 3, .value = 0},
+    {.kind = O::MeshShine, .model = 0x188, .index = 4, .value = 0},
 };
 
 // 0x614abb: Monster56 (model 0x189).

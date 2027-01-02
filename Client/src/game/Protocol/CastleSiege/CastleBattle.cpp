@@ -158,11 +158,11 @@ GateCommand ReadGateCommand(Network::LayoutReader& reader)
     return gate;
 }
 
-// 0x4e00c0: the time only with 0 or 2.
+// 0x4e00c0: the time only with 0 or 2. The server in use sends both in five bytes, without it (ADR 0017): 0 there.
 CrownRegistration ReadCrownRegistration(Network::LayoutReader& reader)
 {
     CrownRegistration crown{.result = reader.Read<Value>()};
-    if (crown.result == 0 || crown.result == 2)
+    if ((crown.result == 0 || crown.result == 2) && reader.Size() != Value::End)
     {
         crown.elapsed = reader.Read<Dword<8>>();
     }

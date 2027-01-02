@@ -45,6 +45,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/CastleSiegeFlags.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/EffectSpawner.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -667,6 +668,8 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     if (auto supported = CheckTheEarlyBranches(actor); !supported.HasValue())
         return supported;
     const Maps::MapId map = world.CurrentMap();
+    // 0x6001bc..0x6001e1: the fade of Chaos Castle, stored, before the shadow's guards and the cut of the alpha.
+    actor.alpha = Kernel::ChaosCastlePoseAlpha(map, world.Hero().byte1a1, actor.alpha, world.Time());
     DrawnCharacter character = CharacterToDraw(actor, slot, cloth, pass, map);
     character.time = &world.Time();
     if (auto dressed = DressTheCharacter(character, world, actor, pass); !dressed.HasValue())

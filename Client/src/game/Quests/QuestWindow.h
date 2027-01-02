@@ -58,7 +58,7 @@ inline constexpr Render::Text::TextColors TabTitle{.text = Render::PackedColor{0
 // with the corner just set.
 //
 // The corners, the quest button, the tabs, the finish and the close are those of quest.layout, which the window's
-// document writes; the answers keep their rows and columns (Q-C870, Q-C871).
+// document writes; the answers' rows are the game's, as wide as the window (Quests/QuestAnswers.h).
 //
 // 0x41a9e0: the mouse over the window (0xbe × 0x1b1) belongs to the UI; the answers (0x419bd0); with 0x419b10 (the
 // current quest with its items), the click on the finish button ([x + 0x23, + 0x78) × [0x163, 0x17b)) sends the C3 A2
@@ -66,13 +66,13 @@ inline constexpr Render::Text::TextColors TabTitle{.text = Render::PackedColor{0
 // button ([x + 0x19, + 0x18) × [y + 0x18b, + 0x18)) spends it and closes with 0x419900, without the registry's sound;
 // and turns off the release (0x7d366ec).
 //
-// 0x419bd0: the click on the answers, which start at ((7 − answers − lines) · 0x12) / 2 + 0x42 + lines · 0x12 (at
-// 0xfa with the state other than 1), 0x12 each, no more than 0x6a from x = 0x236 (Q-C871), spends it, releases the
-// button and sets 0x77f3b10 to 0 and 0x6c8dcc to 6; the answer is (y − top) / 0x12 with C division, and the row from
-// 1 to 17 pixels above the first is answer 0 (Q-C870). Its action in Dialog.bmd: 1 checks the conditions with the zen
-// (0x418fb0) and, if they are not met, shows the dialog they left (0x419710); if they are, the A2; 2 closes with
-// 0x419900; 3 sends the A2. With any of them it sounds (0x1c), and if the answer leads to a dialog (greater than 0)
-// and the conditions did not fail, 0x419710 shows it.
+// 0x419bd0: the click on an answer, a row of 0x12 as wide as the window, from ((7 − answers − lines) · 0x12) / 2 + 0x42
+// + lines · 0x12 (from 0xfa with the state other than 1), spends it, releases the button and sets 0x77f3b10 to 0 and
+// 0x6c8dcc to 6. The original also spent any click above the answers and took their x from the screen (Q-C870, Q-C871,
+// fixed). The answer's action in Dialog.bmd: 1 checks the conditions with the zen (0x418fb0) and, if they are not met,
+// shows the dialog they left (0x419710); if they are, the A2; 2 closes with 0x419900; 3 sends the A2. With any of them
+// it sounds (0x1c), and if the answer leads to a dialog (greater than 0) and the conditions did not fail, 0x419710
+// shows it.
 //
 // 0x41b170: the mouse over the window; the click on tab 0 ([x + 0x14, + 0x31) × [0xeb, 0xfb), or [0xed, 0xfb) if it
 // is not the chosen one) chooses it (the C1 9F that follows is not reached, Q-C845); on tabs 1 and 2, nothing, and the

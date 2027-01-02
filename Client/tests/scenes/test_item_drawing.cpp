@@ -408,18 +408,18 @@ TEST_F(ItemDrawingTest, TheClassFourHelmNeedsTheWorldClock)
     EXPECT_NE(drawn.Error().find("0x50d44b"), std::string::npos) << drawn.Error();
 }
 
-// A model outside the records 0x60dbe0 zeroes would make the original write outside them: it cuts after the parts
-// already drawn.
-TEST_F(ItemDrawingTest, AModelOutsideTheZeroedRecordsCuts)
+// A model outside the records 0x60dbe0 zeroes, where the original writes outside them (0x50d431), draws nothing and the
+// other parts go on.
+TEST_F(ItemDrawingTest, AModelOutsideTheZeroedRecordsDrawsNothing)
 {
     WornParts parts{};
-    parts[5] = ItemPart{.model = Boots};
-    parts[0] = ItemPart{.model = 0x6e61};
+    parts[5] = ItemPart{.model = 0x6e61};
+    parts[4] = ItemPart{.model = Boots};
+    parts[0] = ItemPart{.model = 0xffff};
 
     const auto drawn = DrawWorn(parts, 0);
 
-    ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x50d431"), std::string::npos) << drawn.Error();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(DrawnX(), std::vector<float>{X(Boots)});
 }
 

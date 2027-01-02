@@ -2091,9 +2091,9 @@ TEST_F(MonsterPartsTest, AStillNpcStacksItsSkullAgainWithEachPart)
 }
 
 // The head (+0x1f8) goes last. A model that was not loaded is a zeroed record with no meshes: it draws nothing. One
-// outside the 0x449d records that 0x60dbe0 zeroes (the head left by the 34-letter name of the 231, P-C352) would make
-// the original write past them: it cuts after the parts it already drew.
-TEST_F(MonsterPartsTest, TheHeadGoesLastAndAModelOutsideTheTableCuts)
+// outside the 0x449d records that 0x60dbe0 zeroes (the head left by the 34-letter name of the 231, P-C352), where the
+// original writes past them, draws nothing either.
+TEST_F(MonsterPartsTest, TheHeadGoesLastAndAModelOutsideTheTableDrawsNothing)
 {
     ActorState& npc = Npc(DressedNpcs[0]);
     npc.head = 0x1da;
@@ -2110,8 +2110,7 @@ TEST_F(MonsterPartsTest, TheHeadGoesLastAndAModelOutsideTheTableCuts)
     m_batch.Begin(Client::Render::Pass3D{});
     npc.head = 0x6e61;
     result = Draw(Pass());
-    ASSERT_FALSE(result.HasValue());
-    EXPECT_NE(result.Error().find("0x50d431"), std::string::npos) << result.Error();
+    ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(m_batch.Vertices().size(), 6u + 3u * 2u);
 }
 
