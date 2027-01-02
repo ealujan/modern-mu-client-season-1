@@ -1,14 +1,12 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/PetWindows.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Pets/PetView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
 #include <memory>
@@ -30,16 +28,10 @@ Pets::PetPorts PetPortsOf(GameFrame& frame, GameGui::PetWindows& windows)
         const bool window = layer == Pets::PetLayer::Window;
         if (!(window ? view.characterOpen : view.ravenShown))
             return std::nullopt;
-        const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
         const Render::CanvasTransform canvas =
-            Render::ScreenLayout::For(screen).Transform(window ? Render::Canvas::Right : Render::Canvas::RightTop);
+            CanvasOf(frame, window ? Render::Canvas::Right : Render::Canvas::RightTop);
         const std::optional<Kernel::PetLayout> layout = windows.Show(layer, view, canvas);
-        if (frame.canvas != nullptr)
-        {
-            frame.canvas->flushSprites();
-            windows.Draw(layer, canvas, frame.canvas->gui);
-            frame.canvas->flushGui();
-        }
+        DrawTheDocument(frame, windows, canvas, layer);
         return layout;
     };
     return Pets::PetPorts{.show = std::move(show)};
@@ -52,10 +44,8 @@ Core::Expected<void, std::string> OpenThePet(GameFrame& frame)
     CloseThePet(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto pet = GameGui::PetWindows::Open(*frame.context.gui);
-    if (!pet.HasValue())
-        return Core::Unexpected("la ventana de la mascota no abre: " + pet.Error());
-    frame.pet = std::move(pet).Value();
+    if (auto opened = OpenInto(frame.pet, frame, "la ventana de la mascota no abre"); !opened.HasValue())
+        return opened;
     frame.context.world->States().petWindow.ports = PetPortsOf(frame, *frame.pet);
     return {};
 }

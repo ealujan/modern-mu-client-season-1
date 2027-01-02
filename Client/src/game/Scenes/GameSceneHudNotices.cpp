@@ -13,7 +13,6 @@
 
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -46,10 +45,8 @@ Core::Expected<void, std::string> OpenTheHudNotices(GameFrame& frame)
     CloseTheHudNotices(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto notices = GameGui::HeroNoticeWindows::Open(*frame.context.gui);
-    if (!notices.HasValue())
-        return Core::Unexpected("los avisos del héroe no abren: " + notices.Error());
-    frame.hudNotices = std::move(notices).Value();
+    if (auto opened = OpenInto(frame.hudNotices, frame, "los avisos del héroe no abren"); !opened.HasValue())
+        return opened;
     return {};
 }
 

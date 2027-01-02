@@ -1,19 +1,15 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegeView.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/SiegeDocuments.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/GuiDrawList.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
-#include "Ui/WindowZones.h"
 
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -39,38 +35,18 @@ CastleSiege::SiegePorts SiegePortsOf(GameFrame& frame, GameGui::SiegeDocuments& 
 {
     auto show = [&frame, &documents](SiegeLayer layer, const CastleSiege::SiegeViews& views)
     {
-        const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-        const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(CanvasKindOf(layer));
+        const Render::CanvasTransform canvas = CanvasOf(frame, CanvasKindOf(layer));
         if (!documents.Show(layer, views, canvas))
             return false;
         if (frame.canvas != nullptr)
         {
             documents.Draw(layer, canvas, frame.canvas->gui);
             // The empty views reach the port in every HUD: a hidden document draws nothing and leaves the batch whole.
-            if (!frame.canvas->gui.Commands().empty())
-            {
-                frame.canvas->flushSprites();
-                frame.canvas->flushGui();
-            }
+            FlushWhatItDrew(*frame.canvas);
         }
         return true;
     };
     return CastleSiege::SiegePorts{.show = std::move(show)};
-}
-
-// The zones of each piece's document, read from its first draw after it opens.
-void SetTheZones(CastleSiege::CastleSiegeState& castle, const GameGui::SiegeDocuments* documents)
-{
-    for (std::size_t layer = 0; layer < castle.siegeZones.size(); ++layer)
-    {
-        Ui::WindowZones zones;
-        if (documents != nullptr)
-        {
-            zones = [documents, layer](std::string_view zone, int index)
-            { return documents->Zone(static_cast<SiegeLayer>(layer), zone, index); };
-        }
-        castle.siegeZones[layer].Set(std::move(zones));
-    }
 }
 } // namespace
 
@@ -80,14 +56,13 @@ Core::Expected<void, std::string> OpenTheSiegeDocuments(GameFrame& frame)
     CloseTheSiegeDocuments(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::SiegeDocuments::Open(*frame.context.gui, frame.context.log);
-    if (!opened.HasValue())
-        return Core::Unexpected("las ventanas del asedio no abren: " + opened.Error());
-    frame.siegeDocuments = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.siegeDocuments, frame, "las ventanas del asedio no abren", frame.context.log);
+        !opened.HasValue())
+        return opened;
     frame.siegePorts = SiegePortsOf(frame, *frame.siegeDocuments);
     CastleSiege::CastleSiegeState& castle = frame.context.world->States().castleSiege;
     castle.siegePorts = &frame.siegePorts;
-    SetTheZones(castle, frame.siegeDocuments.get());
+    SetTheZones<SiegeLayer>(castle.siegeZones, frame.siegeDocuments.get());
     return {};
 }
 
@@ -97,7 +72,7 @@ void CloseTheSiegeDocuments(GameFrame& frame)
     {
         CastleSiege::CastleSiegeState& castle = frame.context.world->States().castleSiege;
         castle.siegePorts = nullptr;
-        SetTheZones(castle, nullptr);
+        SetTheZones<SiegeLayer, GameGui::SiegeDocuments>(castle.siegeZones, nullptr);
     }
     frame.siegePorts = {};
     frame.siegeDocuments.reset();

@@ -14,7 +14,6 @@
 #include "Warehouse/KeypadView.h"
 
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -24,18 +23,12 @@ Core::Expected<void, std::string> OpenTheChaosAndTheTrainer(GameFrame& frame)
     CloseTheChaosAndTheTrainer(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto chaos = GameGui::ChaosBoxWindows::Open(*frame.context.gui);
-    if (!chaos.HasValue())
-        return Core::Unexpected("la caja del caos no abre: " + chaos.Error());
-    frame.chaosBox = std::move(chaos).Value();
-    auto keypad = GameGui::KeypadWindows::Open(*frame.context.gui);
-    if (!keypad.HasValue())
-        return Core::Unexpected("el teclado del baúl no abre: " + keypad.Error());
-    frame.keypad = std::move(keypad).Value();
-    auto trainer = GameGui::TrainerWindows::Open(*frame.context.gui);
-    if (!trainer.HasValue())
-        return Core::Unexpected("el entrenador no abre: " + trainer.Error());
-    frame.trainer = std::move(trainer).Value();
+    if (auto opened = OpenInto(frame.chaosBox, frame, "la caja del caos no abre"); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenInto(frame.keypad, frame, "el teclado del baúl no abre"); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenInto(frame.trainer, frame, "el entrenador no abre"); !opened.HasValue())
+        return opened;
     GameGui::ChaosBoxWindows& box = *frame.chaosBox;
     frame.context.world->States().chaosMix.ports.show = [&frame, &box](const ChaosMix::ChaosBoxView& view)
     { return ShowTheRightWindow(frame, box, view); };

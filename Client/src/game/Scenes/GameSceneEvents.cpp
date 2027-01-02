@@ -1,19 +1,14 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
 #include "Gui/EventWindows.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
-#include "Ui/WindowZones.h"
 
-#include <array>
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -32,32 +27,11 @@ Events::EventWindowPorts EventPortsOf(GameFrame& frame, GameGui::EventWindows& w
 {
     auto show = [&frame, &windows](EventWindowLayer layer, const Events::EventWindowViews& views)
     {
-        const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-        const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
+        const Render::CanvasTransform canvas = CanvasOf(frame, Render::Canvas::Right);
         windows.Show(layer, views, canvas);
-        if (frame.canvas != nullptr)
-        {
-            frame.canvas->flushSprites();
-            windows.Draw(layer, canvas, frame.canvas->gui);
-            frame.canvas->flushGui();
-        }
+        DrawTheDocument(frame, windows, canvas, layer);
     };
     return Events::EventWindowPorts{.show = std::move(show)};
-}
-
-// The zones of each window's document, for the game to read from its first draw after it opens.
-void SetTheZones(Events::EventsState& events, const GameGui::EventWindows* windows)
-{
-    for (std::size_t layer = 0; layer < events.windowZones.size(); ++layer)
-    {
-        Ui::WindowZones zones;
-        if (windows != nullptr)
-        {
-            zones = [windows, layer](std::string_view zone, int index)
-            { return windows->Zone(static_cast<EventWindowLayer>(layer), zone, index); };
-        }
-        events.windowZones[layer].Set(std::move(zones));
-    }
 }
 } // namespace
 
@@ -67,14 +41,13 @@ Core::Expected<void, std::string> OpenTheEventWindows(GameFrame& frame)
     CloseTheEventWindows(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::EventWindows::Open(*frame.context.gui, frame.context.log);
-    if (!opened.HasValue())
-        return Core::Unexpected("las ventanas de los eventos no abren: " + opened.Error());
-    frame.eventWindows = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.eventWindows, frame, "las ventanas de los eventos no abren", frame.context.log);
+        !opened.HasValue())
+        return opened;
     frame.eventPorts = EventPortsOf(frame, *frame.eventWindows);
     Events::EventsState& events = frame.context.world->States().events;
     events.windowPorts = &frame.eventPorts;
-    SetTheZones(events, frame.eventWindows.get());
+    SetTheZones<EventWindowLayer>(events.windowZones, frame.eventWindows.get());
     return {};
 }
 
@@ -84,7 +57,7 @@ void CloseTheEventWindows(GameFrame& frame)
     {
         Events::EventsState& events = frame.context.world->States().events;
         events.windowPorts = nullptr;
-        SetTheZones(events, nullptr);
+        SetTheZones<EventWindowLayer, GameGui::EventWindows>(events.windowZones, nullptr);
     }
     frame.eventPorts = {};
     frame.eventWindows.reset();

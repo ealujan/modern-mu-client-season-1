@@ -6,7 +6,6 @@
 #include "Kernel/WorldState.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/ShownWindow.h"
@@ -26,18 +25,6 @@ namespace Client::Scenes
 {
 namespace
 {
-// A piece's document drawn, in a draw, after the ported batch before it.
-template <typename Windows, typename... Layer>
-void DrawTheDocument(const GameFrame& frame, Windows& windows, const Render::CanvasTransform& on, Layer... layer)
-{
-    if (frame.canvas == nullptr)
-        return;
-    Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    canvas.flushSprites();
-    windows.Draw(layer..., on, canvas.gui);
-    canvas.flushGui();
-}
-
 // The ports of the party's documents: the window's place, and each layer on the Right canvas.
 Party::PartyPorts PartyPortsOf(GameFrame& frame, GameGui::PartyWindows& windows)
 {
@@ -90,18 +77,12 @@ Core::Expected<void, std::string> OpenTheParty(GameFrame& frame)
     CloseTheParty(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto party = GameGui::PartyWindows::Open(*frame.context.gui);
-    if (!party.HasValue())
-        return Core::Unexpected("la party no abre: " + party.Error());
-    auto commands = GameGui::CommandsWindows::Open(*frame.context.gui);
-    if (!commands.HasValue())
-        return Core::Unexpected("los comandos no abren: " + commands.Error());
-    auto duel = GameGui::DuelWindows::Open(*frame.context.gui);
-    if (!duel.HasValue())
-        return Core::Unexpected("el duelo no abre: " + duel.Error());
-    frame.party = std::move(party).Value();
-    frame.commands = std::move(commands).Value();
-    frame.duel = std::move(duel).Value();
+    if (auto opened = OpenInto(frame.party, frame, "la party no abre"); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenInto(frame.commands, frame, "los comandos no abren"); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenInto(frame.duel, frame, "el duelo no abre"); !opened.HasValue())
+        return opened;
     Session::RuntimeStates& states = frame.context.world->States();
     states.partyWindow.ports = PartyPortsOf(frame, *frame.party);
     states.commandsPorts = CommandsPortsOf(frame, *frame.commands);

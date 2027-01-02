@@ -100,12 +100,7 @@ void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarL
 {
     const Render::CanvasTransform hud = CanvasOf(frame, Render::Canvas::Hud);
     bar.Show(layer, view, hud);
-    if (frame.canvas == nullptr)
-        return;
-    Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    canvas.flushSprites();
-    bar.Draw(layer, hud, canvas.gui);
-    canvas.flushGui();
+    DrawTheDocument(frame, bar, hud, layer);
 }
 
 // The bar's documents on the scene's GUI host, if it has one, and the HUD's ports on them: their zones, asked on the
@@ -116,10 +111,8 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     frame.bar.reset();
     if (frame.context.gui == nullptr)
         return {};
-    auto opened = GameGui::BarWindows::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected("la barra no abre: " + opened.Error());
-    frame.bar = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.bar, frame, "la barra no abre"); !opened.HasValue())
+        return opened;
     GameGui::BarWindows& bar = *frame.bar;
     auto inZone = [&frame, &bar](std::string_view zone, int index)
     {
